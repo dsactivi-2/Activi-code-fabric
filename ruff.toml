@@ -10,3 +10,4 @@ select = ["E", "F", "I", "B", "UP", "ASYNC"]
 # assert gehört in Tests. test_schutz.py ist trotz des Namens kein Test.
 "test_test_schutz.py" = ["S101"]
 "test_autofix_entscheidung.py" = ["S101"]
+"test_erkennung.py" = ["S101"]
