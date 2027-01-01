@@ -1,5 +1,7 @@
 import subprocess
+
 import pytest
+
 import test_schutz as t
 
 ALT = "def test_a():\n    assert 1 == 1\n    assert 2 == 2\n\ndef test_b():\n    assert 3 == 3\n"

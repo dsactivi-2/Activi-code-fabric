@@ -1,0 +1,12 @@
+# Gleiche Regeln wie in StepSales_v2, weil die Prototypen dorthin übernommen werden.
+line-length = 100
+target-version = "py311"
+src = ["docs/superpowers/plans/prototyp"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+
+[lint.per-file-ignores]
+# assert gehört in Tests. test_schutz.py ist trotz des Namens kein Test.
+"test_test_schutz.py" = ["S101"]
+"test_autofix_entscheidung.py" = ["S101"]

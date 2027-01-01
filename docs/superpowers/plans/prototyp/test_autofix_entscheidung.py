@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
+
 import pytest
+
 from autofix_entscheidung import PFLICHT, REPARIERBAR, REVIEW, entscheide, ist_infrastruktur
 
 JETZT = datetime(2027, 1, 1, 12, tzinfo=UTC)
