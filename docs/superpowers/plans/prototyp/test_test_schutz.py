@@ -27,6 +27,8 @@ def repo(tmp_path, monkeypatch):
     (tmp_path / "tests/test_ä.py").write_text(ALT)
     (tmp_path / "app.py").write_text("x=1\n")
     (tmp_path / "web_test.py").write_text("x=1\n")
+    (tmp_path / "summe_test.py").write_text(ALT)
+    (tmp_path / "einzel_test.py").write_text("def test_a():\n    assert 1 == 1\n")
     (tmp_path / "pyproject.toml").write_text(TOML)
     (tmp_path / "package.json").write_text(PAKET)
     (tmp_path / "src").mkdir()
@@ -68,6 +70,13 @@ def w(text):
         ),
         (lambda p: (p / "src/summe.test.ts").unlink(), "src/summe.test.ts: Testdatei gelöscht"),
         (lambda p: (p / "test_wurzel.py").unlink(), "test_wurzel.py: Testdatei gelöscht"),
+        (lambda p: (p / "einzel_test.py").unlink(), "einzel_test.py: Testdatei gelöscht"),
+        (lambda p: (p / "summe_test.py").rename(p / "summe.py"), "summe_test.py: Testdatei"),
+        (lambda p: (p / "summe_test.py").write_text("x=1\n"), "summe_test.py: Testdatei"),
+        (
+            lambda p: (p / "summe_test.py").write_text(ALT.replace("    assert 2 == 2\n", "")),
+            "summe_test.py: weniger Prüfungen",
+        ),
     ],
 )
 def test_rot(repo, fn, teil):
@@ -80,6 +89,9 @@ def test_rot(repo, fn, teil):
         lambda p: (p / "app.py").write_text("x=2\n"),
         lambda p: (p / "app.py").unlink(),
         lambda p: (p / "web_test.py").unlink(),  # Produktcode trotz des Namens
+        lambda p: (p / "web_test.py").write_text("x=2\n"),
+        lambda p: (p / "summe_test.py").rename(p / "betrag_test.py"),
+        lambda p: (p / "neu_test.py").write_text(ALT),
         lambda p: (p / "src/api.spec.md").unlink(),  # Beschreibung, kein Test
         w(ALT + "\ndef test_c():\n    assert True\n"),
         lambda p: (p / "tests/test_neu.py").write_text(ALT),

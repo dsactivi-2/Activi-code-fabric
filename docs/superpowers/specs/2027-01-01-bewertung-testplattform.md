@@ -65,7 +65,7 @@ Das Werkzeug `mutmut` baut kleine Fehler in den Code ein und schaut, ob die Test
 | Prototyp | Eingebaute Fehler | Unbemerkt vorher | Unbemerkt jetzt | Dauer |
 |---|---|---|---|---|
 | `autofix_entscheidung.py` | 229 | 23 | 5 | 5 Sekunden |
-| `test_schutz.py` | 177 | mindestens 32 (Lauf abgebrochen) | 18 | etwa 80 Sekunden |
+| `test_schutz.py` | 201 | mindestens 32 (von 177, Lauf abgebrochen) | 18 | etwa 2 Minuten |
 | `erkennung.py` (neu) | 207 | 19 (von 205, erste Fassung) | 8 | 9 Sekunden |
 
 Was dabei aufgefallen ist:
@@ -76,7 +76,7 @@ Was dabei aufgefallen ist:
 
 Die übrigen 5 und 8 habe ich angesehen: Sie ändern Texte, Vorgabewerte oder Schreibweisen. Von den 18 im Test-Schutz ist etwa die Hälfte angesehen, der Rest betrifft den Aufruf von `git`. Null ist kein sinnvolles Ziel.
 
-**Zweiter Fund für „alle Projekte“:** Der Test-Schutz erkannte Tests nur in Ordnern `test` und `tests`. Viele Projekte legen `*.test.ts` neben den Code. Behoben. Testfälle zählen kann er weiterhin nur in Python, JavaScript und TypeScript.
+**Zweiter Fund für „alle Projekte“:** Der Test-Schutz erkannte Tests nur in Ordnern `test` und `tests`. Viele Projekte legen `*.test.ts` neben den Code. Behoben, auch für `x_test.py` in Python: Dort zählt der Inhalt, weil so auch Produktcode heißen kann. Testfälle zählen kann er weiterhin nur in Python, JavaScript und TypeScript.
 
 ## 5. Was am Vorschlag unsicher ist
 
