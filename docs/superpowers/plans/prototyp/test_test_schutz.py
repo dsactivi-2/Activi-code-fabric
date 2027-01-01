@@ -1,4 +1,6 @@
+import json
 import subprocess
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -58,6 +60,13 @@ def w(text):
         (lambda p: (p / "tests/test_ä.py").rename(p / "alt.py"), "gelöscht"),
         (w(ALT.replace("def test_b", "def b")), "Testfälle"),
         (w(ALT.replace("    assert 2 == 2\n", "")), "Prüfungen"),
+        (w(ALT.replace("    assert 2 == 2", "    # assert 2 == 2")), "Prüfungen"),
+        (
+            lambda p: (p / "src/summe.test.ts").write_text(
+                "test('a', () => {\n  // expect(1)\n})\n"
+            ),
+            "src/summe.test.ts: weniger Prüfungen",
+        ),
         (
             w("import pytest\n" + ALT.replace("def test_b", "@pytest.mark.skip\ndef test_b")),
             "übersprungene",
@@ -93,9 +102,11 @@ def test_rot(repo, fn, teil):
         lambda p: (p / "summe_test.py").rename(p / "betrag_test.py"),
         lambda p: (p / "neu_test.py").write_text(ALT),
         lambda p: (p / "src/api.spec.md").unlink(),  # Beschreibung, kein Test
+        w(ALT + "\n# hier kein unittest.skip verwenden\n"),
         w(ALT + "\ndef test_c():\n    assert True\n"),
         lambda p: (p / "tests/test_neu.py").write_text(ALT),
         lambda p: (p / "tests/test_ä.py").rename(p / "tests/test_z.py"),
+        lambda p: (p / "src/summe.test.ts").rename(p / "src/test_summe.test.ts"),
         lambda p: None,
         lambda p: (p / "pyproject.toml").write_text(TOML.replace("'1'", "'2'")),
         lambda p: (p / "package.json").write_text(PAKET.replace('"1"', '"2"')),
@@ -103,6 +114,38 @@ def test_rot(repo, fn, teil):
 )
 def test_gruen(repo, fn):
     assert repo(fn) == []
+
+
+@pytest.mark.parametrize(
+    "zeile",
+    [
+        "@unittest.skipIf(True, 'x')",
+        "@skip('x')",
+        "@unittest.expectedFailure",
+        "raise unittest.SkipTest('x')",
+        "self.skipTest('x')",
+    ],
+)
+def test_rot_bei_skips_aus_unittest(repo, zeile):
+    assert repo(w(ALT + f"\n{zeile}\n")) == ["tests/test_ä.py: mehr übersprungene Tests (0 -> 1)"]
+
+
+@pytest.mark.parametrize(
+    "alt,neu",
+    [
+        ("tests/test_ä.py", "tests/test_ä.py.bak"),
+        ("tests/test_ä.py", "tests/hilfe.py"),
+        ("tests/test_ä.py", "anders/test_ä.py"),
+        ("src/summe.test.ts", "src/alt/summe.test.ts"),
+        ("src/summe.test.ts", "src/summe.spec.ts"),
+    ],
+)
+def test_rot_wenn_umbenannte_tests_nicht_mehr_laufen(repo, alt, neu):
+    def umbenennen(p):
+        (p / neu).parent.mkdir(exist_ok=True)
+        (p / alt).rename(p / neu)
+
+    assert repo(umbenennen) == [f"{alt}: Testdatei gelöscht, verschoben oder ohne Testfälle"]
 
 
 def test_jede_datei_eines_diffs_wird_geprueft(repo):
@@ -118,7 +161,7 @@ def test_jede_datei_eines_diffs_wird_geprueft(repo):
     assert repo(aendern) == [
         "package.json: Prüfregeln geändert",
         "pyproject.toml: Prüfregeln geändert",
-        "src/summe.test.ts: Testdatei gelöscht oder verschoben",
+        "src/summe.test.ts: Testdatei gelöscht, verschoben oder ohne Testfälle",
         "test_wurzel.py: weniger Prüfungen (3 -> 2)",
     ]
 
@@ -131,3 +174,45 @@ def test_unbekannter_stand_bricht_ab_statt_gruen_zu_melden(repo):
 
 def test_bekannte_grenze_gleich_viele_pruefungen(repo):
     assert repo(w(ALT.replace("3 == 3", "True"))) == []
+
+
+KOPF = datetime(2027, 1, 1, 12, 0, tzinfo=UTC)
+
+
+def ereignis(wer, minuten, art="labeled", label="test-aenderung-ok"):
+    zeit = (KOPF + timedelta(minutes=minuten)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"event": art, "actor": {"login": wer}, "created_at": zeit, "label": {"name": label}}
+
+
+@pytest.mark.parametrize(
+    "ereignisse,soll",
+    [
+        ([ereignis("dsactivi-2", 5)], True),
+        ([ereignis("dsactivi-2", -5)], False),  # neuer Commit nach dem Label
+        ([ereignis("dsactivi-2", 0)], False),
+        ([ereignis("github-actions[bot]", 5)], False),  # Bot darf nicht freigeben
+        ([ereignis("adelddev", 5)], False),
+        ([ereignis("dsactivi-2", 5), ereignis("dsactivi-2", 6, "unlabeled")], False),
+        ([ereignis("dsactivi-2", 6, "unlabeled"), ereignis("dsactivi-2", 5)], False),
+        ([ereignis("dsactivi-2", 6, "unlabeled"), ereignis("dsactivi-2", 7)], True),
+        ([ereignis("dsactivi-2", 5), ereignis("dsactivi-2", 9, label="bereit")], True),
+        ([ereignis("dsactivi-2", 5, label="bereit")], False),
+        ([{"event": "closed", "actor": None, "created_at": "2027-01-01T13:00:00Z"}], False),
+        ([ereignis("dsactivi-2", 5) | {"actor": None}], False),  # gelöschtes Konto
+        ([], False),
+    ],
+)
+def test_freigabe(ereignisse, soll):
+    assert t.freigegeben(ereignisse, KOPF) is soll
+
+
+@pytest.mark.parametrize(
+    "minuten,stand,code",
+    [(5, "2027-01-01T12:00:00Z", 0), (-5, "2027-01-01T12:00:00Z", 1), (5, "", 1)],
+)
+def test_aufruf_rot_bis_zur_freigabe(repo, tmp_path, capsys, minuten, stand, code):
+    repo(lambda p: (p / "test_wurzel.py").unlink())
+    datei = tmp_path / "ereignisse.json"
+    datei.write_text(json.dumps([ereignis("dsactivi-2", minuten)]))
+    assert t.main("HEAD~1", "HEAD", str(datei), stand) == code
+    assert "test_wurzel.py" in capsys.readouterr().out  # bleibt auch mit Freigabe sichtbar
