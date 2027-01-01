@@ -1,6 +1,6 @@
 # Activi Code Fabric
 
-Plan und getestete Bausteine für einen KI-Workflow, der freigegebene Aufgaben umsetzt, Fehler höchstens dreimal selbst repariert und danach einen Menschen ruft.
+Plan und getestete Bausteine für einen KI-Workflow, der freigegebene Aufgaben umsetzt, Fehler höchstens dreimal selbst repariert und danach einen Menschen ruft. Er soll als Standard für jedes Projekt einsetzbar sein, unabhängig von Sprache und benutzten Diensten.
 
 **Stand:** Planung. Hier läuft noch keine Automatik. Der Plan sieht `StepSales_v2` als ersten Einsatzort vor; das ist noch nicht entschieden.
 
@@ -12,16 +12,21 @@ Plan und getestete Bausteine für einen KI-Workflow, der freigegebene Aufgaben u
 4. Ist etwas rot, repariert die KI, höchstens dreimal. Danach stoppt sie und meldet sich.
 5. Ist alles grün, wird der Pull Request „bereit“. Zusammenführen entscheidet immer ein Mensch.
 
+Für weitere Projekte kommt hinzu: Die benutzten Dienste werden ohne KI erkannt. Jeder braucht eine Prüfung oder einen Grund, warum keine nötig ist. Fehlende Tests schreibt die KI, der Owner gibt sie frei.
+
 ## Inhalt
 
 | Pfad | Inhalt |
 | --- | --- |
-| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, offene Entscheidungen (E1 bis E7), Aufgaben, Risiken, was geprüft ist und was nicht |
+| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, offene Entscheidungen (E1 bis E10), Aufgaben, Risiken, was geprüft ist und was nicht |
 | [Ursprünglicher Vorschlag](docs/superpowers/specs/2027-01-01-vorschlag-self-healing.md) | Grundlage des Plans, unverändert |
 | [KI-Workflow-Inventar](docs/superpowers/specs/2027-01-01-ki-workflow-inventar.md) | Zweiter Vorschlag: Bestand aus `my_workflows` und `DS-Scripts`, unverändert |
 | [Bewertung des Inventars](docs/superpowers/specs/2027-01-01-bewertung-ki-workflow-inventar.md) | Schritt für Schritt mit dem Plan verglichen, kombinierte Fassung |
+| [Vorschlag Testplattform](docs/superpowers/specs/2027-01-01-vorschlag-testplattform.md) | Dritter Vorschlag: ein System für alle Projekte, unverändert |
+| [Bewertung der Testplattform](docs/superpowers/specs/2027-01-01-bewertung-testplattform.md) | Punkt für Punkt geprüft, an 19 Repos gemessen, zusammengeführte Fassung |
 | [`test_schutz.py`](docs/superpowers/plans/prototyp/test_schutz.py) | Prototyp: meldet, wenn eine Änderung bestehende Tests löscht oder abschwächt |
 | [`autofix_entscheidung.py`](docs/superpowers/plans/prototyp/autofix_entscheidung.py) | Prototyp: entscheidet je Pull Request, ob repariert, gemeldet oder freigegeben wird |
+| [`erkennung.py`](docs/superpowers/plans/prototyp/erkennung.py) | Prototyp: findet benutzte Dienste im Code mit Datei und Zeile, meldet Dienste ohne Prüfung |
 | [`AGENTS.md`](AGENTS.md) | Regeln für KI-Agenten und Mitarbeit |
 
 ## Prototypen testen
@@ -36,4 +41,4 @@ Alle Tests müssen bestehen.
 
 ## Nächster Schritt
 
-Der Owner prüft den Plan und beantwortet die Entscheidungen E1 bis E7 (Plan, Abschnitt 1). Erst danach beginnt die Umsetzung.
+Der Owner prüft den Plan und beantwortet die Entscheidungen E1 bis E10 (Plan, Abschnitt 1). Erst danach beginnt die Umsetzung.

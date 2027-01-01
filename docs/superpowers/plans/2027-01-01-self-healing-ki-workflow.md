@@ -2,7 +2,7 @@
 
 > **Für ausführende Agenten:** PFLICHT-SKILL: superpowers:subagent-driven-development oder superpowers:executing-plans, Aufgabe für Aufgabe. Schritte sind als Checkbox (`- [ ]`) geführt.
 
-**Goal:** Die KI setzt freigegebene Aufgaben um, repariert Fehler höchstens dreimal selbst, meldet sich bei echten Blockaden und legt Denis nur fertige, geprüfte Pull Requests vor.
+**Goal:** Die KI setzt freigegebene Aufgaben um, repariert Fehler höchstens dreimal selbst, meldet sich bei echten Blockaden und legt Denis nur fertige, geprüfte Pull Requests vor. Am Ende gilt derselbe Standard für jedes Projekt, nicht nur für StepSales.
 
 **Architecture:** Kein Neubau. Der vorhandene OpenCode-Ablauf in `StepSales_v2` bleibt und bekommt die fehlenden Teile: Test-Schutz, Versuchszähler mit Stopp, echter Fehlerkontext, auswertbares Review, Statusanzeige. Entscheidungen trifft ein kleines Python-Skript ohne Modell, das Modell bekommt weiterhin keine Schreibrechte.
 
@@ -10,7 +10,7 @@
 
 **Spec:** [`../specs/2027-01-01-vorschlag-self-healing.md`](../specs/2027-01-01-vorschlag-self-healing.md) (dein Vorschlag, unverändert)
 
-**Ergänzt nach:** [Bewertung des KI-Workflow-Inventars](../specs/2027-01-01-bewertung-ki-workflow-inventar.md) (`my_workflows`, `DS-Scripts`)
+**Ergänzt nach:** [Bewertung des KI-Workflow-Inventars](../specs/2027-01-01-bewertung-ki-workflow-inventar.md) (`my_workflows`, `DS-Scripts`) und [Bewertung der Testplattform](../specs/2027-01-01-bewertung-testplattform.md) (Standard für alle Projekte, Stufe C)
 
 **Stand:** 2027-01-01, geprüft gegen `StepSales_v2` Commit `ae200dd` und die offizielle GitHub-Dokumentation vom selben Tag
 
@@ -21,6 +21,7 @@
 1. **Der größte Teil deines Vorschlags läuft schon.** Issue → KI → Pull Request → Tests → Reparatur gibt es in `StepSales_v2`. Von 26 KI-Pull-Requests seit 23.12. sind 20 gemergt, 5 geschlossen, 1 offen. Sieben neue `ai-*.yml` daneben wären doppelt und würden sich stören.
 2. **Es fehlen die Sicherungen.** Die KI darf heute Tests abschwächen, niemand wird bei Aufgabe gerufen, und die Reparatur bekommt die Fehlermeldung nicht zu sehen.
 3. **Empfehlung:** Aufgaben 0 bis 5 umsetzen (mit 0b), 10 echte Aufgaben lang beobachten, erst danach 6 bis 9.
+4. **Für alle Projekte:** Stufe C macht daraus einen Standard. Ihr erster Schritt, die Erkennung der benutzten Dienste (Aufgabe 10), liest nur und kann sofort parallel starten.
 
 **Annahme:** Pilot ist `StepSales_v2`, weil dort alles Nötige schon läuft. Du hast kein Repo genannt.
 
@@ -35,6 +36,9 @@
 | E5 | Aufgaben in GitHub Issues oder Linear? | GitHub Issues. `AGENTS.md` sagt das schon, der activi-Standard nennt Linear. Ein Ort muss gelten | Aufgabe 6 |
 | E6 | Test-Vorschau des Dashboards im Internet? | Erst nur lokal mit Testdaten. Vorschau-Adressen sind in `wrangler.jsonc` bewusst aus | Aufgabe 7 |
 | E7 | Nur OpenCode als KI-Weg? | Ja. Die Codex-Skripte in `my_workflows` ruhen. Zwei Wege bedeuten doppelte Zugänge, Kosten und Fehlerquellen | Aufgabe 9 |
+| E8 | Welches Projekt ist das zweite nach StepSales? | `Langgraph-Team`: andere Dienste (Postgres, Qdrant), eigene Tests. `VC_FullFunction` ist ein Auszug aus StepSales und würde wenig beweisen | Aufgabe 9 |
+| E9 | Eigene Testkonten, z. B. Airtable-Test-Base oder Stripe-Sandbox? | Vorerst nein, Nachbildungen reichen. Ausnahme später: Projekte mit Zahlungen | Aufgabe 14 |
+| E10 | Überwachung im Minutentakt? | Vorerst nein. Falls doch, mit einem Überwachungsdienst außerhalb von GitHub. Der kostet möglicherweise Geld | nach Aufgabe 11 |
 
 ## 2. Abgleich: dein Vorschlag und der Ist-Stand
 
@@ -68,6 +72,7 @@
 | L11 | Zweimal `/oc` am selben Issue ergibt zwei PRs | `opencode.yml`: Branch enthält die Laufnummer, offene PRs werden nicht geprüft | 3 |
 | L12 | Ein Stopp während des Laufs hält das Hochladen nicht auf | `opencode.yml` prüft Labels nur beim Start | 3 |
 | L13 | Draft auf „bereit“ startet keine Prüfung | kein Workflow reagiert auf `ready_for_review` | 3 |
+| L14 | Airtable-Abgleich meldet „Kein Drift“, wenn eine Auswahl fehlt oder ein Feld den Typ wechselt (nachgestellt). Fehlt der Zugang, endet er grün | `airtable-schema-drift.yml` vergleicht nur Namen; ohne Secret `exit 0` | 0b |
 
 **Wahrscheinlich, nicht bestätigt:** `OPENCODE_PUSH_TOKEN` ist nicht gesetzt. In PR 1091 liefen die normalen Prüfungen erst 28 Minuten nach dem Öffnen.
 
@@ -99,6 +104,8 @@ Geprüft in der offiziellen GitHub-Dokumentation ([docs.github.com](https://docs
 - Neue Logik liegt in `.github/scripts/`, weil OpenCode dort nichts ändern kann.
 - Namen der Pflichtprüfungen bleiben gleich: `Tests und ruff (agent, n8n-Code-Nodes)`, `Code-Prüfung (ruff, Regelgruppe S)`, `Secret-Scan (gitleaks)`, `Abhängigkeiten (pip-audit, npm audit)`, `Graphify`.
 - Doku-Folgestellen nach `AGENTS.md` §6 gehören in denselben PR.
+- Prüfungen im PR laufen ohne Zugangsdaten zu Diensten, nur mit Nachbildungen. Abgleiche mit echten Diensten laufen nur auf `main` und lesen nur.
+- Nicht geprüft ist nie grün: Fehlt ein Zugang, ein Urteil oder eine Datei, ist das Ergebnis rot.
 
 **Prüfung vor jedem Commit** (im Folgenden „Standardprüfung“):
 
@@ -142,7 +149,7 @@ gh run list --repo dsactivi-2/StepSales_v2 --workflow opencode.yml --created ">=
 
 **Fertig, wenn** die Ursache mit Protokollzeile belegt ist. Ohne das nicht mit Aufgabe 3 beginnen.
 
-### Aufgabe 0b: Vier kleine Fehler in laufenden Helfern
+### Aufgabe 0b: Kleine Fehler in laufenden Helfern
 
 Unabhängig von allen anderen Aufgaben, ohne Modell.
 
@@ -159,6 +166,7 @@ awk -F'|' 'NF>=4 {gsub(/^[ \t`]+|[ \t`]+$/, "", $2); print $2}' | grep -E '^(are
 - [ ] **Schritt 4:** Statusbericht: `--limit 1000` bei jedem `gh issue list`.
 - [ ] **Schritt 5:** PR-Erinnerung: Drafts mit `human-required` einschließen, `.created_at` statt `.createdAt` lesen.
 - [ ] **Schritt 6:** Airtable-Meldung: offenes Issue mit gleichem Anfang im Titel wiederverwenden, wie es `n8n-drift-check.yml` schon macht.
+- [ ] **Schritt 6a:** Airtable-Vergleich aus dem Workflow nach `.github/scripts/pruefe_airtable.py` ziehen und um Feldtyp und Auswahlwerte erweitern (L14). `airtable/schema.json` enthält beides schon; die Airtable-API liefert die Auswahl unter `options.choices[].name`. Ende wie in `versions_drift.py`: 0 = gleich, 3 = Abweichung, 2 = nichts verglichen. Fehlt der Zugang, ist der Lauf rot. Tests in `agent/tests/test_pruefe_airtable.py`, erwartet zuerst FAIL: `test_fehlende_auswahl_ist_abweichung`, `test_anderer_feldtyp_ist_abweichung`, `test_leere_antwort_ist_nicht_gleich`.
 - [ ] **Schritt 7:** Standardprüfung, Commit `fix(ci): Labels, Bericht und Erinnerungen reparieren`.
 
 **Fertig, wenn** „bestätige“ an einem Probe-Issue alle vorgeschlagenen Labels setzt.
@@ -185,7 +193,7 @@ awk -F'|' 'NF>=4 {gsub(/^[ \t`]+|[ \t`]+$/, "", $2); print $2}' | grep -E '^(are
 
 **Interfaces:** Produces: `befunde(basis: str, kopf: str) -> list[str]`; `freigegeben(ereignisse: list[dict], kopf_zeit: datetime) -> bool`; CI-Schritt `Test-Schutz`
 
-Die Prüfung läuft als Schritt in der vorhandenen Pflichtprüfung. Das Ruleset muss nicht geändert werden. Der Kern liegt fertig und getestet in [`prototyp/test_schutz.py`](prototyp/test_schutz.py). Er meldet gelöschte Testdateien, weniger Testfälle, weniger Prüfungen, neue Skips und geänderte Prüfregeln (`[tool]` in `pyproject.toml`, `scripts` in `package.json`).
+Die Prüfung läuft als Schritt in der vorhandenen Pflichtprüfung. Das Ruleset muss nicht geändert werden. Der Kern liegt fertig und getestet in [`prototyp/test_schutz.py`](prototyp/test_schutz.py). Er erkennt Tests in `test/`, `tests/`, `__tests__/`, `e2e/` und Dateien wie `test_x.py` oder `x.test.ts`. Er meldet gelöschte Testdateien, weniger Testfälle, weniger Prüfungen, neue Skips und geänderte Prüfregeln (`[tool]` in `pyproject.toml`, `scripts` in `package.json`).
 
 **An deiner echten Historie gemessen:** 13 von 634 Merges seit 1.12. hätten deine Freigabe gebraucht (2 %). Eine strenge Regel „keine Testzeile löschen“ hätte 182 angehalten (29 %).
 
@@ -344,14 +352,112 @@ Werden 0-Ziele verfehlt, erst Ursache beheben, dann Stufe B.
 - [ ] **Schritt 4:** Rückweg je Bestandteil einmal üben und Datum im Runbook eintragen.
 - [ ] **Schritt 5:** Commit `feat(ci): Störung im Live-Status wird ein Issue`.
 
+---
+
+## Stufe C: Ein Standard für jedes Projekt
+
+**Grundsatz:** Die Logik liegt einmal in `my_workflows`. Ein Projekt enthält nur einen kurzen Aufruf-Workflow, seinen Testbefehl und `.github/projekt.json`. Begründung und Messwerte stehen in der [Bewertung der Testplattform](../specs/2027-01-01-bewertung-testplattform.md).
+
+**Reihenfolge:** Aufgabe 10 kann sofort starten. Aufgabe 9 und 11 bis 14 erst nach Meilenstein A.
+
 ### Aufgabe 9: Auf weitere Repos übertragen
 
 - [ ] **Schritt 1:** Erst beginnen, wenn Meilenstein A erreicht ist.
 - [ ] **Schritt 2:** Skripte und Workflows als wiederverwendbare Workflows nach `dsactivi-2/my_workflows` legen. Repo-Namen, Prüfungsnamen und erlaubte Befehle werden Eingaben.
-- [ ] **Schritt 3:** `StepSales_v2` selbst darauf umstellen, damit es nur eine Fassung gibt. Danach ein zweites Repo.
+- [ ] **Schritt 3:** `StepSales_v2` selbst darauf umstellen, damit es nur eine Fassung gibt. Danach das zweite Repo (E8).
 - [ ] **Schritt 3a:** Im Hub die 13 Vorlagen, die von `StepSales_v2` abweichen, durch die reparierte Fassung ersetzen. Für alle Repos gilt ein Testbefehl, `.github/project-test.sh`, weil OpenCode dort nichts ändern kann. `ci/test.sh` entfällt. `validate_automation.py --templates-strict` wird zur Pflicht. `model_review.py` und seine Eingaben entfernen: GitHub Models ist abgeschaltet.
 - [ ] **Schritt 3b:** `DS-Scripts/automation/repo_wizard.py` für neue Repos anpassen: Standard `repair-open`, Secret-Scan und Abhängigkeiten als Pflichtprüfung, eine kurze `AGENTS.md` mitgeben. Vor dem Anlegen prüfen, ob das Konto Regeln für private Repos kann (laut GitHub ab Pro). `pr-recovery.yml` nicht zusammen mit der Reparaturschleife installieren.
+- [ ] **Schritt 3c:** Bei zentralem Aufruf heißt eine Prüfung `<Job> / <zentraler Job>`. Das Ruleset würde sonst auf einen Namen warten, den es nicht mehr gibt, und jeden Merge sperren. Ablauf: neue Prüfung zusätzlich einbauen, einmal grün sehen, dann stellt Denis das Ruleset um, erst danach die alte entfernen. Dieselben Namen in `PFLICHT` und `REPARIERBAR` nachziehen.
+- [ ] **Schritt 3d:** Im Hub Versions-Tags setzen und Aufrufe als Commit-SHA mit Versionskommentar schreiben (`# v1.2.0`). Renovate schlägt Updates dann selbst als Pull Request vor. Ohne den Kommentar lässt es feste Commits in Ruhe, so wie heute im Hub.
 - [ ] **Schritt 4:** Zeile für `company-know/inventar/automationen.md` vorschlagen: Name, Auslöser, Rechte, Secrets, Abschalten.
+
+### Aufgabe 10: Benutzte Dienste erkennen und jeder Dienst braucht eine Prüfung
+
+**Files (`my_workflows`):** Create `scripts/erkennung.py`, `tests/test_erkennung.py`, `.github/workflows/dienste.yml` (aufrufbar). **Je Projekt:** Create `.github/projekt.json`
+
+**Interfaces:** Produces: `erkenne(ordner: Path) -> dict`; `abgleich(gefunden: dict, eintraege: dict[str, str]) -> list[str]`; Prüfung `Dienste`
+
+Die Logik liegt fertig und getestet in [`prototyp/erkennung.py`](prototyp/erkennung.py). Sie liest Code, kein Modell, kein Netz. Jeder Treffer nennt Datei und Zeile. Adressen, die keinem bekannten Dienst gehören, werden ebenfalls gemeldet. An neun vorher nie gesehenen Repos fand sie 9 von 11 Diensten.
+
+```json
+{
+  "dienste": {
+    "airtable": "pruefe_airtable.py",
+    "stripe": "tests/test_zahlung.py",
+    "api.telegram.org": "keine: nur Meldungen an Denis"
+  }
+}
+```
+
+Die Datei enthält nur Entscheidungen, nie Zugangsdaten. Sie liegt unter `.github/`, damit OpenCode seine eigenen Prüfungen nicht abwählen kann. Was erkannt wurde, wird nicht gespeichert, sondern bei jedem Lauf neu bestimmt.
+
+- [ ] **Schritt 1:** Prototyp und Tests übernehmen, an drei Repos laufen lassen, nur lesen.
+- [ ] **Schritt 2:** Je Projekt die Liste erzeugen und Denis einmal bestätigen lassen: Fehlt ein Dienst? Was braucht keine Prüfung?
+- [ ] **Schritt 3:** `dienste.yml`: Im Pull Request mit `contents: read`. Skript und `projekt.json` kommen aus der Basis, wie beim Test-Schutz. Ändert ein Pull Request von Denis `projekt.json`, gilt dessen Fassung. Test: `test_ki_pr_kann_eintrag_nicht_selbst_setzen`.
+- [ ] **Schritt 4:** Zwei Wochen nur als Hinweis laufen lassen, dann zur Pflichtprüfung machen. `Dienste` kommt in `PFLICHT`, nicht in `REPARIERBAR`: Ein neuer Dienst ist Denis' Entscheidung, die KI meldet sofort statt dreimal zu probieren.
+- [ ] **Schritt 5:** `repo_wizard.py` legt `projekt.json` für neue Repos gleich mit an.
+
+**Fertig, wenn** ein Probe-PR mit neuer Stripe-Adresse rot wird und Datei und Zeile nennt.
+**Grenze:** Dienste, die nur über Umgebungsvariablen mit ungewöhnlichem Namen oder in Dateitypen außerhalb der Liste angesprochen werden, bleiben unsichtbar.
+**Zurück:** Aufruf-Workflow entfernen.
+
+### Aufgabe 11: Prüfmodule für Dienste
+
+**Files (`my_workflows`):** Create `dienste/pruefe_airtable.py`, `dienste/pruefe_n8n.py`, je ein Test, `.github/workflows/dienste-abgleich.yml` (aufrufbar, täglich)
+
+**Interfaces:** Consumes: `.github/projekt.json` (Aufgabe 10), `pruefe_airtable.py` (Aufgabe 0b). Jedes Modul: ein Skript, nur lesend, Ende mit 0 = gleich, 3 = Abweichung, 2 = nichts verglichen
+
+- [ ] **Schritt 1:** Die reparierten Fassungen aus `StepSales_v2` übernehmen, nicht die aus dem Hub. Die Hub-Fassungen haben bekannte Fehler.
+- [ ] **Schritt 2:** Projektspezifisches wird Eingabe: Pfad zum Sollstand, Namens-Vorsatz, Base-ID.
+- [ ] **Schritt 3:** Ein Workflow für alle Module: bei 3 ein Issue anlegen oder das offene aktualisieren, bei 2 oder fehlendem Zugang rot. Startzeit nicht zur vollen Stunde, dort verspäten sich Läufe am häufigsten.
+- [ ] **Schritt 4:** Ein weiteres Modul entsteht erst, wenn ein Projekt es braucht und Denis es freigibt. Grundlage ist die offizielle Dokumentation, geprüft wird mit Testdaten.
+
+**Bewusst nicht:** zwölf Module auf Vorrat, schreibende Prüfungen, automatische Änderungen an echten Datenbanken oder Workflows.
+
+### Aufgabe 12: Fehlende Tests von der KI schreiben lassen
+
+**Files (`my_workflows`):** Create `anweisungen/tests-schreiben.md`, `scripts/rot_beweis.py`, `tests/test_rot_beweis.py`
+
+**Interfaces:** Consumes: Ablauf aus den Aufgaben 1 bis 5. Produces: `rot_beweis(basis: str, kopf: str, testbefehl: list[str]) -> list[str]`
+
+Kein neuer Agent. Der Auftrag läuft als normales Issue durch denselben Ablauf: Draft, Prüfungen, Review mit zweitem Modell, Merge durch Denis.
+
+- [ ] **Schritt 1:** Anweisung schreiben. Erwartete Ergebnisse kommen in dieser Reihenfolge aus: bestätigten Anforderungen, Akzeptanzkriterien, Schnittstellenverträgen, Dokumentation, erst zuletzt dem Code. Widersprechen sie sich oder fehlen sie, fragt die KI im Issue. Tests, die nur den heutigen Stand festhalten, heißen `test_ist_stand_…`.
+- [ ] **Schritt 2:** Regeln: Ein PR enthält nur Tests, keinen Produktcode. Erfundene Testdaten, kein Netz. Tests liegen bei den vorhandenen, nicht in einem eigenen Ordner für Erzeugtes.
+- [ ] **Schritt 3:** `rot_beweis.py` bei Fehlerbehebungen: Die neuen Tests laufen gegen den Code **vor** der Korrektur und müssen dort scheitern. Ein Test, der dort schon grün ist, beweist nichts. Ein Abbruch beim Laden zählt nicht als Scheitern. Tests zuerst: `test_gruener_test_wird_gemeldet`, `test_importfehler_ist_kein_beweis`.
+- [ ] **Schritt 4:** Bei reinen Test-PRs ersetzt Aufgabe 13 diesen Beweis.
+- [ ] **Schritt 5:** An 10 echten Fällen messen: Wie viele Tests übernimmst du unverändert, wie viele finden einen eingebauten Fehler? Erst danach weitere Projekte anschließen.
+
+**Fertig, wenn** mindestens 8 von 10 Test-PRs ohne fachliche Korrektur durchgehen. Sonst zuerst die Anweisung verbessern.
+
+### Aufgabe 13: Prüfen, ob die Tests etwas taugen
+
+**Files (`my_workflows`):** Create `.github/workflows/mutation.yml` (aufrufbar)
+
+- [ ] **Schritt 1:** `mutmut` für Python, `Stryker` für JavaScript und TypeScript. Nur für Dateien, die der Pull Request ändert, höchstens 10 Minuten, ohne Zugangsdaten.
+- [ ] **Schritt 2:** Start bei Test-PRs und von Hand. Ergebnis ist ein Bericht: welcher eingebaute Fehler blieb unbemerkt, mit Datei und Zeile. Abgebrochen heißt „nicht geprüft“.
+- [ ] **Schritt 3:** Die KI ergänzt daraus höchstens eine Runde Tests. Kein Ziel von 100 %: Ein Teil der Änderungen ist folgenlos.
+
+**Bewusst nicht:** Pflichtprüfung. Bei unseren Prototypen waren die Läufe kurz, in großen Projekten dauern sie deutlich länger.
+
+### Aufgabe 14: Die wichtigsten Abläufe im Ganzen testen
+
+- [ ] **Schritt 1 (Denis):** Je Projekt höchstens drei Abläufe nennen, deren Ausfall Geld oder Kunden kostet, mit erwartetem Ergebnis. Beispiel: „Derselbe Webhook kommt zweimal: nur eine Buchung.“
+- [ ] **Schritt 2:** Je Ablauf ein Test für den Normalfall, einer für doppelte Auslösung, einer für einen ausgefallenen Dienst. Alle Dienste nachgebildet.
+- [ ] **Schritt 3:** Für Sprachagenten die vorhandene Sprach-Simulation aus `StepSales_v2` nutzen. Sie kostet Geld und läuft nur auf Denis' Start.
+- [ ] **Schritt 4 (nur mit E9):** Dieselben Abläufe gegen eigene Testkonten, nach dem Merge, nie im Pull Request.
+
+### Meilenstein C: Das zweite Projekt läuft
+
+| Messwert | Ziel |
+|---|---|
+| Einrichten eines Projekts | höchstens eine Stunde Arbeit für Denis, nur bestätigen |
+| Benutzte Dienste ohne Eintrag | 0 |
+| Im Aufruf-Workflow kopierte Logik | keine, nur Aufruf und Eingaben |
+| Neuer Dienst in einem Probe-PR | wird gemeldet, bevor gemergt werden kann |
+| Fehler im Hub | erreicht kein Projekt ohne Update-PR |
+
+Erst danach weitere Projekte, eines nach dem anderen.
 
 ---
 
@@ -364,17 +470,21 @@ Werden 0-Ziele verfehlt, erst Ursache beheben, dann Stufe B.
 | Beim Umstellen auf privat entfallen kostenlose Sicherheitsfunktionen | mittel | Plan nutzt nur Funktionen, die mit GitHub Pro auch privat gehen |
 | Kosten steigen durch drei Versuche und stärkeres Modell | mittel | Grenze am Schlüssel, Stopp nach 3 |
 | Umbau des Scanners stört den laufenden Betrieb | mittel | je Aufgabe ein PR, vorher Tests, ein Klick zum Abschalten |
+| Ein Fehler im Standard trifft alle Projekte | hoch | feste Versionen, Update nur per Pull Request, zweites Projekt als Probe |
+| Erkennung übersieht einen Dienst | mittel | Denis bestätigt die Liste einmal; unbekannte Adressen werden gemeldet |
+| KI-Tests halten Fehler als richtig fest | mittel | Rangfolge der Quellen, Rot-Beweis, Review, Name `test_ist_stand_…` |
 | KI baut das Falsche fehlerfrei | mittel | klare Akzeptanzkriterien im Issue, Review prüft sie, du mergst |
 
-**Nicht enthalten:** Auto-Merge, automatischer Produktions-Deploy, Dependabot, CodeQL, Merge Queue (nur für Organisationen), Umstieg auf Codex oder Copilot, neue Doku-Dateien, `repair-close` und ein zweiter KI-Weg aus `my_workflows`.
+**Nicht enthalten:** Auto-Merge, automatischer Produktions-Deploy, Dependabot, CodeQL, Merge Queue (nur für Organisationen), Umstieg auf Codex oder Copilot, neue Doku-Dateien, `repair-close` und ein zweiter KI-Weg aus `my_workflows`, Dienstmodule auf Vorrat, eigene Agenten für Erkennung und Testplanung, schreibende Prüfungen an echten Diensten, KI-Läufe nach Kalender.
 
 ## 6. Was geprüft ist und was nicht
 
 **Geprüft**
 - Workflows, Regeln und Tests von `StepSales_v2` im Quelltext; 26 KI-PRs über GitHub gelesen.
 - Vorhandene Workflow-Tests: 73 bestanden.
-- Prototypen für Aufgaben 2 und 3: 38 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund.
-- Test-Schutz auf 634 echte Merges angewendet.
+- Prototypen für Aufgaben 2, 3 und 10: 94 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4.
+- Test-Schutz auf 634 echte Merges angewendet, mit der ersten Fassung des Datei-Musters. Die erweiterte Fassung erfasst im heutigen Stand von `StepSales_v2` keine zusätzliche Datei.
+- Erkennung an 19 öffentlichen Repos ausgeführt, Airtable-Lücke L14 mit dem echten Skript nachgestellt.
 - Aussagen zu GitHub und OpenRouter in der offiziellen Dokumentation.
 
 **Nicht geprüft**
@@ -382,3 +492,4 @@ Werden 0-Ziele verfehlt, erst Ursache beheben, dann Stufe B.
 - `repo-schutz` und `company-know`: privat, nicht lesbar. Überschneidung mit Aufgabe 2 vor dem Start ansehen.
 - Zusammenspiel in echten GitHub-Läufen. Dafür stehen die Proben nach jedem Merge.
 - Tatsächliche Kosten je Lauf.
+- Qualität der von der KI geschriebenen Tests. Aufgabe 12 misst sie.

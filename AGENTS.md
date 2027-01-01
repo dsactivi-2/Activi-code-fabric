@@ -4,7 +4,7 @@ Regeln für alle Coding-Agents und Menschen in diesem Repo. `CLAUDE.md` verweist
 
 ## Zweck
 
-Dieses Repo enthält den Plan für einen Self-Healing KI-Workflow und die Prototypen dazu. Es ist kein laufendes System. Die Dateipfade in den Aufgaben des Plans (`.github/…`, `agent/…`, `dashboard/…`) gehören zu `dsactivi-2/StepSales_v2`, nicht hierher.
+Dieses Repo enthält den Plan für einen Self-Healing KI-Workflow, der für jedes Projekt einsetzbar sein soll, und die Prototypen dazu. Es ist kein laufendes System. Die Dateipfade in den Aufgaben des Plans (`.github/…`, `agent/…`, `dashboard/…`) gehören zu `dsactivi-2/StepSales_v2`, in Stufe C zu `dsactivi-2/my_workflows`, nicht hierher.
 
 ## Quellen, in dieser Reihenfolge
 
@@ -25,7 +25,7 @@ Angaben zu GitHub, OpenCode und OpenRouter vor der Umsetzung in der offiziellen 
 
 ## Prototypen
 
-- `test_schutz.py` und `autofix_entscheidung.py` nutzen nur die Standardbibliothek von Python ab 3.11 und rufen kein Modell auf. So bleiben die Entscheidungen nachvollziehbar und ohne Zugangsdaten testbar.
+- `test_schutz.py`, `autofix_entscheidung.py` und `erkennung.py` nutzen nur die Standardbibliothek von Python ab 3.11 und rufen kein Modell auf. So bleiben die Entscheidungen nachvollziehbar und ohne Zugangsdaten testbar.
 - Jede Änderung am Verhalten bekommt einen Test daneben (`test_<name>.py`).
 - Bestehende Tests nicht löschen, überspringen oder abschwächen. Ist ein Test falsch, das im Pull Request begründen und den Owner entscheiden lassen.
 - Ändert sich das Verhalten, den Plan im selben Pull Request anpassen. Er beschreibt Regeln, Testzahl und Messwerte der Prototypen.
