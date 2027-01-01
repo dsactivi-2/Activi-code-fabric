@@ -68,15 +68,18 @@
 | L7 | Coverage meldet „Alle Tests bestanden“ bei 3210 übersprungenen Tests, während die CI rot ist | Kommentar in PR 1091. Im Workflow fehlt `npm ci` für `n8n/workflows` | 2 |
 | L8 | Kein Kostenlimit im Ablauf | Auto-Scanner: bis 5 Läufe parallel, ohne Tageslimit | 4 |
 | L9 | `/erstellen` wird angeboten, aber nichts reagiert darauf | kein Auslöser im Repo | 6 |
-| L10 | Label-Übernahme nach „bestätige“ setzt in der Nachstellung nie ein Label | `label-auto-apply.yml`: `grep -v '^\|---'` filtert unter Linux jede Zeile heraus | 0b |
+| L10 | Label-Übernahme nach „bestätige“ setzt in der Nachstellung nie ein Label | `label-auto-apply.yml`: `grep -v '^\|---'` filtert unter Linux jede Zeile heraus. Laut PR [1097](https://github.com/dsactivi-2/StepSales_v2/pull/1097) behoben, auf GitHub noch nicht erprobt | 0b |
 | L11 | Zweimal `/oc` am selben Issue ergibt zwei PRs | `opencode.yml`: Branch enthält die Laufnummer, offene PRs werden nicht geprüft | 3 |
 | L12 | Ein Stopp während des Laufs hält das Hochladen nicht auf | `opencode.yml` prüft Labels nur beim Start | 3 |
 | L13 | Draft auf „bereit“ startet keine Prüfung | kein Workflow reagiert auf `ready_for_review` | 3 |
 | L14 | Airtable-Abgleich meldet „Kein Drift“, wenn eine Auswahl fehlt oder ein Feld den Typ wechselt (nachgestellt). Fehlt der Zugang, endet er grün | `airtable-schema-drift.yml` vergleicht nur Namen; ohne Secret `exit 0` | 0b |
 
-**Wahrscheinlich, nicht bestätigt:** `OPENCODE_PUSH_TOKEN` ist nicht gesetzt. In PR 1091 liefen die normalen Prüfungen erst 28 Minuten nach dem Öffnen.
+**Geklärt (Aufgabe 0, Issue [1103](https://github.com/dsactivi-2/StepSales_v2/issues/1103)):** PR 1091 war ab 00:51 UTC rot, die Reparatur begann erst um 02:58 UTC.
 
-**Offen:** PR 1091 ist seit 00:51 UTC rot, bekam aber keine Reparatur. Mit nachgestellten Daten dieses PRs startet der heutige Scanner richtig. Die Ursache liegt also nicht in seiner Auswahl-Logik, sondern in Lauf, Rechten oder Folgeschritt → Aufgabe 0.
+- `OPENCODE_PUSH_TOKEN` ist in den Läufen leer. Deshalb startet der Bot die Prüfungen mit dem `GITHUB_TOKEN`.
+- Endet eine solche Prüfung, löst GitHub kein `workflow_run` aus, und der Scanner startet nicht. Gemessen vom 30.12. bis 1.1.: 0 von 94 Läufen des Bots, aber 380 von 381 Läufen anderer.
+- Auch „Approve workflows to run“ hilft nicht, weil der Bot Urheber des Laufs bleibt. Es bleiben der Zeitplan mit Verspätung und jeder Push auf `main`.
+- Die Auswahl-Logik des Scanners ist in Ordnung. Aufgabe 1 behebt die Ursache.
 
 ## 4. Korrekturen am Vorschlag
 
@@ -131,27 +134,13 @@ Erwartet: pytest ohne Fehler. actionlint meldet nur zweimal `unexpected key "que
 
 ### Aufgabe 0: Ursache bei PR 1091 finden
 
-Nur lesen. Braucht jemanden mit Zugriff auf die Actions-Protokolle. Mein Zugang dafür wurde abgelehnt.
-
-- [ ] **Schritt 1:** Scanner-Läufe und Reparatur-Läufe ansehen.
-
-```bash
-gh run list --repo dsactivi-2/StepSales_v2 --workflow opencode-autofix.yml --created ">=2027-01-01T00:45:00Z" --limit 30
-```
-
-```bash
-gh run list --repo dsactivi-2/StepSales_v2 --workflow opencode.yml --created ">=2027-01-01T00:45:00Z" --limit 30
-```
-
-- [ ] **Schritt 2:** Im Scanner-Protokoll die Zeile zu `PR #1091` suchen (`gh run view NUMMER --log`). Zuordnen: kein Lauf gestartet, PR nicht in der Liste, Sperre oder Pause, oder OpenCode-Lauf gescheitert.
-- [ ] **Schritt 3:** Secrets-Namen prüfen (Werte sind nie sichtbar): `gh secret list --repo dsactivi-2/StepSales_v2`. Steht `OPENCODE_PUSH_TOKEN` dort?
-- [ ] **Schritt 4:** Ursache mit Protokollzeile in ein Issue schreiben. Liegt sie im Code, kommt zuerst ein Test, der sie nachstellt, in `agent/tests/test_opencode_autofix.py`.
-
-**Fertig, wenn** die Ursache mit Protokollzeile belegt ist. Ohne das nicht mit Aufgabe 3 beginnen.
+**Erledigt am 2027-01-01.** Ergebnis in Abschnitt 3, Belege mit Protokollzeile in Issue [1103](https://github.com/dsactivi-2/StepSales_v2/issues/1103). Die Liste der Secrets war nicht lesbar; belegt ist, dass der Wert in den Läufen leer ist.
 
 ### Aufgabe 0b: Kleine Fehler in laufenden Helfern
 
 Unabhängig von allen anderen Aufgaben, ohne Modell.
+
+**Stand 2027-01-01:** Schritte 1 bis 6 sind mit PR [1097](https://github.com/dsactivi-2/StepSales_v2/pull/1097) in StepSales umgesetzt, im Aufbau anders als hier beschrieben (Tests in `agent/tests/test_helfer_workflows.py`). **Offen ist Schritt 6a:** Der Airtable-Abgleich vergleicht weiterhin nur Namen und endet ohne Zugang grün (L14).
 
 **Files:** Modify `.github/workflows/label-auto-apply.yml`, `backlog-status-report.yml`, `stale-pr-reminder.yml`, `airtable-schema-drift.yml` (alle in `.github/workflows/`). Create `.github/scripts/triage_labels.sh`, `agent/tests/test_triage_labels.py`
 
@@ -184,7 +173,7 @@ awk -F'|' 'NF>=4 {gsub(/^[ \t`]+|[ \t`]+$/, "", $2); print $2}' | grep -E '^(are
 - [ ] **Schritt 5:** Standardprüfung, Commit `feat(ci): KI-PRs mit eigener App-Identität`.
 - [ ] **Schritt 6 (nach Merge):** Probe-Issue anlegen. Zusätzlich einen Konflikt prüfen, bei dem `main` einen Workflow geändert hat: GitHub kann solche Pushes ohne Workflow-Recht ablehnen. Dann bleibt dieser Fall Handarbeit.
 
-**Fertig, wenn** alle Prüfungen eines KI-PRs ohne Klick auf „Approve workflows to run“ starten.
+**Fertig, wenn** alle Prüfungen eines KI-PRs ohne Klick auf „Approve workflows to run“ starten und der Scanner nach einer roten Prüfung innerhalb einer Minute über `workflow_run` startet (Ergebnis aus Aufgabe 0).
 **Zurück:** Variable `KI_APP_ID` löschen.
 
 ### Aufgabe 2: Tests gegen Abschwächen schützen
