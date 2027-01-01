@@ -7,37 +7,47 @@ import sys
 import tomllib
 from pathlib import Path
 
+ENDE = r"(?!\.?[\w-])"  # api.stripe.com.mirror.io gehört nicht zu Stripe
+
 # Name: (Spur im Code, Paketname). Dazu zählen NAME_…KEY|TOKEN|SECRET|URL und der n8n-Baustein.
 # Was hier fehlt, erscheint mit seiner Adresse unter „unbekannt“.
 DIENSTE = {
-    "airtable": (r"(api|content)\.airtable\.com|import pyairtable", r"(py)?airtable"),
-    "cloudflare": (r"api\.cloudflare\.com|cloudflare:workers", r"wrangler|cloudflare"),
-    "google": (r"\.googleapis\.com", r"google-(genai|api|cloud).*|googleapis"),
+    "airtable": (rf"(api|content)\.airtable\.com{ENDE}|import pyairtable\b", r"(py)?airtable"),
+    "cloudflare": (rf"api\.cloudflare\.com{ENDE}|cloudflare:workers", r"wrangler|cloudflare"),
+    "google": (rf"\.googleapis\.com{ENDE}", r"google-(genai|api|cloud).*|googleapis"),
     "livekit": (
-        r"\.livekit\.cloud|(from|import) (livekit|LiveKit)|(from |\()['\"](@livekit/|livekit-)",
+        rf"\.livekit\.cloud{ENDE}|(from|import) (livekit\b|LiveKit)"
+        r"|(from |\()['\"](@livekit/|livekit-)",
         r"livekit.*|@livekit/.*",
     ),
     "n8n": (r"n8n-nodes-base\.|(from |\()['\"]@n8n/", r"n8n.*|@n8n/.*"),
     "openai": (
-        r"api\.openai\.com|(from|import) openai|plugins import .*openai|(from |\()['\"]openai['\"]",
+        rf"api\.openai\.com{ENDE}|(from|import) openai\b|plugins import .*\bopenai\b"
+        r"|(from |\()['\"]openai['\"]",
         r"openai|livekit-plugins-openai|@ai-sdk/openai",
     ),
     "postgres": (
         r"postgres(ql)?://|(from|import) (psycopg|asyncpg)|(from |\()['\"]pg['\"]",
         r"psycopg.*|asyncpg|pg",
     ),
-    "qdrant": (r"(from|import) qdrant_client|(from |\()['\"]@qdrant/", r"qdrant-client|@qdrant/.*"),
-    "stripe": (r"api\.stripe\.com|import stripe|(from |\()['\"]stripe['\"]", r"stripe"),
-    "theirstack": (r"api\.theirstack\.com", r"theirstack"),
+    "qdrant": (
+        r"(from|import) qdrant_client\b|(from |\()['\"]@qdrant/",
+        r"qdrant-client|@qdrant/.*",
+    ),
+    "stripe": (rf"api\.stripe\.com{ENDE}|import stripe\b|(from |\()['\"]stripe['\"]", r"stripe"),
+    "theirstack": (rf"api\.theirstack\.com{ENDE}", r"theirstack"),
 }
 SPUREN = {
     d: re.compile(rf"{spur}|\b{d.upper()}_(\w+_)?(KEY|TOKEN|SECRET|URL)\b|n8n-nodes-base\.{d}\b")
     for d, (spur, _) in DIENSTE.items()
 }
 CODE = re.compile(r"\.(py|[cm]?[jt]sx?|sh|go|rb|php|java|cs|swift|json)$")
-KEIN_PRODUKT = re.compile(
-    r"(^|/)(tests?|__tests__|e2e|evals?|docs|examples?|fixtures|mocks?|dev|node_modules|vendor|dist)/"
-    r"|(^|/)(test_|conftest|mock)[^/]*$|\.(test|spec|min)\.|lock\.json$"
+KEIN_PRODUKT_ORDNER = re.compile(
+    r"(^|/)(tests?|__tests__|e2e|evals?|docs|examples?|fixtures|mocks?|dev|node_modules|vendor|dist)/",
+    re.I,
+)
+KEIN_PRODUKT_DATEI = re.compile(
+    r"(^|/)(test_|conftest|mock)[^/]*$|\.(test|spec|min)\.|lock\.json$"
     r"|(^|/)(package|tsconfig|renovate)\.json$",
     re.I,
 )
@@ -46,7 +56,7 @@ ADRESSE = re.compile(r"https?://([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}
 KEIN_DIENST = re.compile(
     r"(^|\.)(example(\.\w+)?|localhost|test|invalid|local)$"
     r"|(^|\.)(w3|json-schema|schemastore)\.org$|(^|\.)github\.com$"
-    r"|^(docs|developers?|www)\.",
+    r"|^(docs|developers?)\.",
     re.I,
 )
 MAX_BELEGE = 3
@@ -79,13 +89,15 @@ def erkenne(ordner: Path) -> dict:
     unbekannt: dict[str, list[str]] = {}
     for name in dateien:
         pfad = Path(ordner) / name
+        if KEIN_PRODUKT_ORDNER.search(name) or not pfad.is_file():
+            continue
         if re.search(r"(^|/)(package\.json|pyproject\.toml|requirements[^/]*\.txt)$", name):
             for dienst, (_, paket) in DIENSTE.items():
                 if any(re.fullmatch(paket, p, re.I) for p in pakete(pfad)):
                     deklariert.setdefault(dienst, []).append(name)
         if re.search(r"(^|/)wrangler\.(toml|jsonc?)$", name):
             benutzt.setdefault("cloudflare", []).append(f"{name}:1")
-        if not CODE.search(name) or KEIN_PRODUKT.search(name) or not pfad.is_file():
+        if not CODE.search(name) or KEIN_PRODUKT_DATEI.search(name):
             continue
         for nr, zeile in enumerate(
             pfad.read_text(encoding="utf-8", errors="replace").splitlines(), 1

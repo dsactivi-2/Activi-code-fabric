@@ -482,7 +482,7 @@ Erst danach weitere Projekte, eines nach dem anderen.
 **Geprüft**
 - Workflows, Regeln und Tests von `StepSales_v2` im Quelltext; 26 KI-PRs über GitHub gelesen.
 - Vorhandene Workflow-Tests: 73 bestanden.
-- Prototypen für Aufgaben 2, 3 und 10: 87 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4.
+- Prototypen für Aufgaben 2, 3 und 10: 94 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4.
 - Test-Schutz auf 634 echte Merges angewendet, mit der ersten Fassung des Datei-Musters. Die erweiterte Fassung erfasst im heutigen Stand von `StepSales_v2` keine zusätzliche Datei.
 - Erkennung an 19 öffentlichen Repos ausgeführt, Airtable-Lücke L14 mit dem echten Skript nachgestellt.
 - Aussagen zu GitHub und OpenRouter in der offiziellen Dokumentation.

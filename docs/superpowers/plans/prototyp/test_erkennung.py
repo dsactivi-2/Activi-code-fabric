@@ -34,8 +34,9 @@ def projekt(tmp_path):
     ],
 )
 def test_benutzt_mit_beleg(projekt, pfad, text, dienst, beleg):
-    gefunden = projekt(**{pfad: text})["dienste"]
-    assert gefunden[dienst] == {"stand": "benutzt", "belege": [beleg]}
+    gefunden = projekt(**{pfad: text})
+    assert gefunden["dienste"][dienst] == {"stand": "benutzt", "belege": [beleg]}
+    assert gefunden["unbekannt"] == {}
 
 
 @pytest.mark.parametrize(
@@ -51,6 +52,10 @@ def test_benutzt_mit_beleg(projekt, pfad, text, dienst, beleg):
         ("a.ts", "type Anbieter = 'openai' | 'stripe';\n"),
         ("a.js", "const THEIRSTACK_SIZE_TRUSTED_FROM = 10;\n"),
         ("package-lock.json", '{"u": "https://api.stripe.com"}\n'),
+        ("a.py", "import stripe_helpers\n"),
+        ("a.py", "from openai_mock import x\n"),
+        ("tests/fixtures/wrangler.toml", "name = 'x'\n"),
+        ("examples/package.json", '{"dependencies": {"pg": "^8"}}'),
     ],
 )
 def test_nur_erwaehnt_zaehlt_nicht(projekt, pfad, text):
@@ -89,14 +94,31 @@ def test_unbekannter_dienst_wird_gemeldet_statt_verschwiegen(projekt):
             "v = 'https://docs.neuer-dienst.io'\n"
             "w = 'http://localhost:80'\n"
             "x = 'https://a.example.com'\n"
+            "y = 'https://www.jobportal.de/suche'\n"
         }
     )
-    assert gefunden == {"dienste": {}, "unbekannt": {"api.neuer-dienst.io": ["a.py:1"]}}
+    assert gefunden == {
+        "dienste": {},
+        "unbekannt": {"api.neuer-dienst.io": ["a.py:1"], "www.jobportal.de": ["a.py:5"]},
+    }
+
+
+def test_adresse_die_einen_dienst_nur_nachahmt_ist_unbekannt(projekt):
+    gefunden = projekt(**{"a.py": "u = 'https://api.stripe.com.mirror.io/v1'\n"})
+    assert gefunden == {"dienste": {}, "unbekannt": {"api.stripe.com.mirror.io": ["a.py:1"]}}
+
+
+def test_im_arbeitsordner_geloeschte_paketdatei_wird_uebersprungen(projekt, tmp_path):
+    projekt(**{"package.json": "{}", "a.py": "import stripe\n"})
+    (tmp_path / "package.json").unlink()
+    assert list(erkenne(tmp_path)["dienste"]) == ["stripe"]
 
 
 def test_sucht_nach_uebersprungenen_dateien_und_zeilen_weiter(projekt, tmp_path):
     (tmp_path / "b.py").write_bytes(b"# Kommentar\nname = '\xff'\nimport qdrant_client\n")
-    gefunden = projekt(**{"README.md": "x", "a_test.md": "x", "c.py": "import stripe\n"})
+    gefunden = projekt(
+        **{"README.md": "x", "a/tests/x.py": "x", "a_test.md": "x", "c.py": "import stripe\n"}
+    )
     assert gefunden["dienste"] == {
         "qdrant": {"stand": "benutzt", "belege": ["b.py:3"]},
         "stripe": {"stand": "benutzt", "belege": ["c.py:1"]},

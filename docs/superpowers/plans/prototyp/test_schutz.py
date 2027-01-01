@@ -7,7 +7,7 @@ import sys
 import tomllib
 
 TESTS = re.compile(
-    r"(^|/)(tests?|__tests__|e2e)/|(^|/)test_[^/]+\.py$|\.(test|spec)\.[a-z]+$", re.I
+    r"(^|/)(tests?|__tests__|e2e)/|(^|/)test_[^/]+\.py$|\.(test|spec)\.[cm]?[jt]sx?$", re.I
 )
 FALL = re.compile(r"^\s*(async\s+)?def test_|\b(test|it)\(")
 PRUEFUNG = re.compile(r"\bassert\b|\bassert\.|\bexpect\(|pytest\.raises|\.assert_")

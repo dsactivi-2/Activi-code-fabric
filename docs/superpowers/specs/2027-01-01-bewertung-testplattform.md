@@ -56,7 +56,7 @@ Zehn Repos, zehn Dienste, 24 tatsächlich benutzte Verbindungen. Was „benutzt�
 
 **Folge:** Die Liste ist ein Vorschlag, den du beim Einrichten einmal bestätigst. Sie ist kein Beweis.
 
-**Nebenfund:** In `StepSales_v2` meldet der Prototyp zusätzlich Telegram, WorkOS, Apify und OpenRouter. Keiner davon steht im Vorschlag. Dafür ist die Meldung unbekannter Adressen da.
+**Nebenfund:** In `StepSales_v2` meldet der Prototyp zusätzlich Telegram, WorkOS, Apify, OpenRouter und das Jobportal `www.stepstone.de`. Keiner davon steht im Vorschlag. Dafür ist die Meldung unbekannter Adressen da.
 
 ## 4. Messung: Mutation Testing
 
@@ -66,7 +66,7 @@ Das Werkzeug `mutmut` baut kleine Fehler in den Code ein und schaut, ob die Test
 |---|---|---|---|---|
 | `autofix_entscheidung.py` | 229 | 23 | 5 | 5 Sekunden |
 | `test_schutz.py` | 177 | mindestens 32 (Lauf abgebrochen) | 18 | etwa 80 Sekunden |
-| `erkennung.py` (neu) | 205 | 19 | 9 | 9 Sekunden |
+| `erkennung.py` (neu) | 207 | 19 (von 205, erste Fassung) | 8 | 9 Sekunden |
 
 Was dabei aufgefallen ist:
 
@@ -74,7 +74,7 @@ Was dabei aufgefallen ist:
 - Der Test-Schutz war für `package.json`, für gelöschte Prüfregeln und für Änderungen an mehreren Dateien ungetestet.
 - Die Erkennung hätte in einem falschen Ordner „keine Dienste“ gemeldet, ohne dass ein Test das absichert.
 
-Die übrigen 5 und 9 habe ich angesehen: Sie ändern Texte, Vorgabewerte oder Schreibweisen. Von den 18 im Test-Schutz ist etwa die Hälfte angesehen, der Rest betrifft den Aufruf von `git`. Null ist kein sinnvolles Ziel.
+Die übrigen 5 und 8 habe ich angesehen: Sie ändern Texte, Vorgabewerte oder Schreibweisen. Von den 18 im Test-Schutz ist etwa die Hälfte angesehen, der Rest betrifft den Aufruf von `git`. Null ist kein sinnvolles Ziel.
 
 **Zweiter Fund für „alle Projekte“:** Der Test-Schutz erkannte Tests nur in Ordnern `test` und `tests`. Viele Projekte legen `*.test.ts` neben den Code. Behoben. Testfälle zählen kann er weiterhin nur in Python, JavaScript und TypeScript.
 

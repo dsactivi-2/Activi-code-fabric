@@ -31,6 +31,7 @@ def repo(tmp_path, monkeypatch):
     (tmp_path / "package.json").write_text(PAKET)
     (tmp_path / "src").mkdir()
     (tmp_path / "src/summe.test.ts").write_text("test('a', () => { expect(1).toBe(1) })\n")
+    (tmp_path / "src/api.spec.md").write_text("# Beschreibung\n")
     (tmp_path / "test_wurzel.py").write_text(ALT)
     g("add", "-A")
     g("commit", "-qm", "a")
@@ -79,6 +80,7 @@ def test_rot(repo, fn, teil):
         lambda p: (p / "app.py").write_text("x=2\n"),
         lambda p: (p / "app.py").unlink(),
         lambda p: (p / "web_test.py").unlink(),  # Produktcode trotz des Namens
+        lambda p: (p / "src/api.spec.md").unlink(),  # Beschreibung, kein Test
         w(ALT + "\ndef test_c():\n    assert True\n"),
         lambda p: (p / "tests/test_neu.py").write_text(ALT),
         lambda p: (p / "tests/test_ä.py").rename(p / "tests/test_z.py"),
