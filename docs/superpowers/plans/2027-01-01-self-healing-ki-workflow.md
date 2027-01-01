@@ -193,7 +193,7 @@ awk -F'|' 'NF>=4 {gsub(/^[ \t`]+|[ \t`]+$/, "", $2); print $2}' | grep -E '^(are
 
 **Interfaces:** Produces: `befunde(basis: str, kopf: str) -> list[str]`; `freigegeben(ereignisse: list[dict], kopf_zeit: datetime) -> bool`; CI-Schritt `Test-Schutz`
 
-Die Prüfung läuft als Schritt in der vorhandenen Pflichtprüfung. Das Ruleset muss nicht geändert werden. Der Kern liegt fertig und getestet in [`prototyp/test_schutz.py`](prototyp/test_schutz.py). Er erkennt Tests in `test/`, `tests/`, `__tests__/`, `e2e/` und Dateien wie `test_x.py` oder `x.test.ts`. Er meldet gelöschte Testdateien, weniger Testfälle, weniger Prüfungen, neue Skips und geänderte Prüfregeln (`[tool]` in `pyproject.toml`, `scripts` in `package.json`).
+Die Prüfung läuft als Schritt in der vorhandenen Pflichtprüfung. Das Ruleset muss nicht geändert werden. Der Kern liegt fertig und getestet in [`prototyp/test_schutz.py`](prototyp/test_schutz.py). Er erkennt Tests in `test/`, `tests/`, `__tests__/`, `e2e/` und Dateien wie `test_x.py` oder `x.test.ts`. Dateien wie `x_test.py` zählen nur, wenn Testfälle darin stehen, weil zum Beispiel `web_test.py` in StepSales Produktcode ist. Er meldet gelöschte Testdateien, weniger Testfälle, weniger Prüfungen, neue Skips und geänderte Prüfregeln (`[tool]` in `pyproject.toml`, `scripts` in `package.json`).
 
 **An deiner echten Historie gemessen:** 13 von 634 Merges seit 1.12. hätten deine Freigabe gebraucht (2 %). Eine strenge Regel „keine Testzeile löschen“ hätte 182 angehalten (29 %).
 
@@ -482,7 +482,7 @@ Erst danach weitere Projekte, eines nach dem anderen.
 **Geprüft**
 - Workflows, Regeln und Tests von `StepSales_v2` im Quelltext; 26 KI-PRs über GitHub gelesen.
 - Vorhandene Workflow-Tests: 73 bestanden.
-- Prototypen für Aufgaben 2, 3 und 10: 94 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4.
+- Prototypen für Aufgaben 2, 3 und 10: 101 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4.
 - Test-Schutz auf 634 echte Merges angewendet, mit der ersten Fassung des Datei-Musters. Die erweiterte Fassung erfasst im heutigen Stand von `StepSales_v2` keine zusätzliche Datei.
 - Erkennung an 19 öffentlichen Repos ausgeführt, Airtable-Lücke L14 mit dem echten Skript nachgestellt.
 - Aussagen zu GitHub und OpenRouter in der offiziellen Dokumentation.

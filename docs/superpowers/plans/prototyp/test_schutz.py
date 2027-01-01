@@ -30,6 +30,13 @@ def zahl(muster: re.Pattern[str], text: str) -> int:
     return sum(bool(muster.search(z)) for z in text.splitlines())
 
 
+def ist_test(rev: str, pfad: str) -> bool:
+    """Bei x_test.py entscheidet der Inhalt: So kann auch Produktcode heißen."""
+    if TESTS.search(pfad):
+        return True
+    return pfad.endswith("_test.py") and zahl(FALL, git("show", f"{rev}:{pfad}")) > 0
+
+
 def pruefregeln(rev: str, pfad: str) -> object:
     """[tool] aus pyproject.toml oder scripts aus package.json: bestimmt, was geprüft wird."""
     text = git("show", f"{rev}:{pfad}")
@@ -52,9 +59,9 @@ def befunde(basis: str, kopf: str) -> list[str]:
         if re.search(r"(^|/)(pyproject\.toml|package\.json)$", alt) and status[0] in "MD":
             if status[0] == "D" or pruefregeln(basis, alt) != pruefregeln(kopf, alt):
                 gefunden.append(f"{alt}: Prüfregeln geändert")
-        if status[0] in "AC" or not TESTS.search(alt):
+        if status[0] in "AC" or not ist_test(basis, alt):
             continue
-        if status[0] == "D" or not TESTS.search(neu):
+        if status[0] == "D" or not ist_test(kopf, neu):
             gefunden.append(f"{alt}: Testdatei gelöscht oder verschoben")
             continue
         vorher, nachher = git("show", f"{basis}:{alt}"), git("show", f"{kopf}:{neu}")
