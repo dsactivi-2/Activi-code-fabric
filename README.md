@@ -1,0 +1,37 @@
+# Activi Code Fabric
+
+Plan und getestete Bausteine für einen KI-Workflow, der freigegebene Aufgaben umsetzt, Fehler höchstens dreimal selbst repariert und danach einen Menschen ruft.
+
+**Stand:** Planung. Hier läuft noch keine Automatik. Der Plan sieht `StepSales_v2` als ersten Einsatzort vor; das ist noch nicht entschieden.
+
+## So soll es funktionieren
+
+1. Der Owner gibt eine Aufgabe als GitHub Issue frei.
+2. Die KI arbeitet auf einem eigenen Branch und öffnet einen Draft Pull Request.
+3. Tests und ein Review prüfen das Ergebnis.
+4. Ist etwas rot, repariert die KI, höchstens dreimal. Danach stoppt sie und meldet sich.
+5. Ist alles grün, wird der Pull Request „bereit“. Zusammenführen entscheidet immer ein Mensch.
+
+## Inhalt
+
+| Pfad | Inhalt |
+| --- | --- |
+| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, offene Entscheidungen (E1 bis E6), Aufgaben, Risiken, was geprüft ist und was nicht |
+| [Ursprünglicher Vorschlag](docs/superpowers/specs/2027-01-01-vorschlag-self-healing.md) | Grundlage des Plans, unverändert |
+| [`test_schutz.py`](docs/superpowers/plans/prototyp/test_schutz.py) | Prototyp: meldet, wenn eine Änderung bestehende Tests löscht oder abschwächt |
+| [`autofix_entscheidung.py`](docs/superpowers/plans/prototyp/autofix_entscheidung.py) | Prototyp: entscheidet je Pull Request, ob repariert, gemeldet oder freigegeben wird |
+| [`AGENTS.md`](AGENTS.md) | Regeln für KI-Agenten und Mitarbeit |
+
+## Prototypen testen
+
+Voraussetzungen: Git, Python ab 3.11 und [uv](https://docs.astral.sh/uv/). Im Hauptordner ausführen:
+
+```bash
+uvx pytest -q docs/superpowers/plans/prototyp
+```
+
+Alle Tests müssen bestehen.
+
+## Nächster Schritt
+
+Der Owner prüft den Plan und beantwortet die Entscheidungen E1 bis E6 (Plan, Abschnitt 1). Erst danach beginnt die Umsetzung.
