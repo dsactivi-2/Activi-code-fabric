@@ -23,15 +23,15 @@
 3. **Empfehlung:** Aufgaben 0 bis 5 umsetzen (mit 0b), 10 echte Aufgaben lang beobachten, erst danach 6 bis 9.
 4. **Für alle Projekte:** Stufe C macht daraus einen Standard. Ihr erster Schritt, die Erkennung der benutzten Dienste (Aufgabe 10), liest nur und kann sofort parallel starten.
 
-**Annahme:** Pilot ist `StepSales_v2`, weil dort alles Nötige schon läuft. Du hast kein Repo genannt.
+**Pilot** ist `StepSales_v2`, weil dort alles Nötige schon läuft (E1, entschieden).
 
 ### Deine Entscheidungen
 
 | Nr. | Frage | Empfehlung | Nötig vor |
 |---|---|---|---|
-| E1 | Ist `StepSales_v2` der Pilot? | Ja | Start |
-| E2 | Mit welcher Identität lädt die KI hoch? | Eigene **GitHub App**: eigener Name, kurzlebige Schlüssel, Prüfungen starten von selbst. Alternative ohne Codeänderung: persönliches Token im vorhandenen Secret `OPENCODE_PUSH_TOKEN`. Dann sehen KI-PRs aber aus wie deine | Aufgabe 1 |
-| E3 | Zweites Modell für Versuch 3 und Review? | Ja, das stärkere Modell, das heute `/oc opus` nutzt. Kostet mehr je Lauf | Aufgabe 4 |
+| E1 | Ist `StepSales_v2` der Pilot? | **Entschieden am 2027-01-01: Ja** | Start |
+| E2 | Mit welcher Identität lädt die KI hoch? | **Entschieden am 2027-01-01: eigene GitHub App.** Eigener Name, kurzlebige Schlüssel, Prüfungen starten von selbst. Verworfene Alternative ohne Codeänderung: persönliches Token im vorhandenen Secret `OPENCODE_PUSH_TOKEN`. Dann sehen KI-PRs aber aus wie deine | Aufgabe 1 |
+| E3 | Zweites Modell für Versuch 3 und Review? | **Entschieden am 2027-01-01: Ja**, das stärkere Modell, das heute `/oc opus` nutzt. Kostet mehr je Lauf | Aufgabe 4 |
 | E4 | Monatsgrenze in USD beim OpenRouter-Schlüssel? | Ja, Betrag legst du fest. Heute gibt es keine Grenze im Ablauf | Aufgabe 4 |
 | E5 | Aufgaben in GitHub Issues oder Linear? | GitHub Issues. `AGENTS.md` sagt das schon, der activi-Standard nennt Linear. Ein Ort muss gelten | Aufgabe 6 |
 | E6 | Test-Vorschau des Dashboards im Internet? | Erst nur lokal mit Testdaten. Vorschau-Adressen sind in `wrangler.jsonc` bewusst aus | Aufgabe 7 |
