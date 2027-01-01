@@ -18,7 +18,7 @@ Für weitere Projekte kommt hinzu: Die benutzten Dienste werden ohne KI erkannt.
 
 | Pfad | Inhalt |
 | --- | --- |
-| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, offene Entscheidungen (E1 bis E10), Aufgaben, Risiken, was geprüft ist und was nicht |
+| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, Entscheidungen (E1 bis E10), Aufgaben, Risiken, was geprüft ist und was nicht |
 | [Ursprünglicher Vorschlag](docs/superpowers/specs/2027-01-01-vorschlag-self-healing.md) | Grundlage des Plans, unverändert |
 | [KI-Workflow-Inventar](docs/superpowers/specs/2027-01-01-ki-workflow-inventar.md) | Zweiter Vorschlag: Bestand aus `my_workflows` und `DS-Scripts`, unverändert |
 | [Bewertung des Inventars](docs/superpowers/specs/2027-01-01-bewertung-ki-workflow-inventar.md) | Schritt für Schritt mit dem Plan verglichen, kombinierte Fassung |
@@ -41,4 +41,4 @@ Alle Tests müssen bestehen.
 
 ## Nächster Schritt
 
-Der Owner prüft den Plan und beantwortet die Entscheidungen E1 bis E10 (Plan, Abschnitt 1). Erst danach beginnt die Umsetzung.
+E1 bis E3 sind entschieden, E4 bis E10 offen (Plan, Abschnitt 1). Eine Aufgabe beginnt, sobald der Owner sie freigibt und die dafür nötigen Entscheidungen beantwortet sind.
