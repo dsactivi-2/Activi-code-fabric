@@ -10,6 +10,8 @@
 
 **Spec:** [`../specs/2027-01-01-vorschlag-self-healing.md`](../specs/2027-01-01-vorschlag-self-healing.md) (dein Vorschlag, unverändert)
 
+**Ergänzt nach:** [Bewertung des KI-Workflow-Inventars](../specs/2027-01-01-bewertung-ki-workflow-inventar.md) (`my_workflows`, `DS-Scripts`)
+
 **Stand:** 2027-01-01, geprüft gegen `StepSales_v2` Commit `ae200dd` und die offizielle GitHub-Dokumentation vom selben Tag
 
 ---
@@ -18,7 +20,7 @@
 
 1. **Der größte Teil deines Vorschlags läuft schon.** Issue → KI → Pull Request → Tests → Reparatur gibt es in `StepSales_v2`. Von 26 KI-Pull-Requests seit 23.12. sind 20 gemergt, 5 geschlossen, 1 offen. Sieben neue `ai-*.yml` daneben wären doppelt und würden sich stören.
 2. **Es fehlen die Sicherungen.** Die KI darf heute Tests abschwächen, niemand wird bei Aufgabe gerufen, und die Reparatur bekommt die Fehlermeldung nicht zu sehen.
-3. **Empfehlung:** Aufgaben 0 bis 5 umsetzen, 10 echte Aufgaben lang beobachten, erst danach 6 bis 10.
+3. **Empfehlung:** Aufgaben 0 bis 5 umsetzen (mit 0b), 10 echte Aufgaben lang beobachten, erst danach 6 bis 9.
 
 **Annahme:** Pilot ist `StepSales_v2`, weil dort alles Nötige schon läuft. Du hast kein Repo genannt.
 
@@ -32,6 +34,7 @@
 | E4 | Monatsgrenze in USD beim OpenRouter-Schlüssel? | Ja, Betrag legst du fest. Heute gibt es keine Grenze im Ablauf | Aufgabe 4 |
 | E5 | Aufgaben in GitHub Issues oder Linear? | GitHub Issues. `AGENTS.md` sagt das schon, der activi-Standard nennt Linear. Ein Ort muss gelten | Aufgabe 6 |
 | E6 | Test-Vorschau des Dashboards im Internet? | Erst nur lokal mit Testdaten. Vorschau-Adressen sind in `wrangler.jsonc` bewusst aus | Aufgabe 7 |
+| E7 | Nur OpenCode als KI-Weg? | Ja. Die Codex-Skripte in `my_workflows` ruhen. Zwei Wege bedeuten doppelte Zugänge, Kosten und Fehlerquellen | Aufgabe 9 |
 
 ## 2. Abgleich: dein Vorschlag und der Ist-Stand
 
@@ -61,6 +64,10 @@
 | L7 | Coverage meldet „Alle Tests bestanden“ bei 3210 übersprungenen Tests, während die CI rot ist | Kommentar in PR 1091. Im Workflow fehlt `npm ci` für `n8n/workflows` | 2 |
 | L8 | Kein Kostenlimit im Ablauf | Auto-Scanner: bis 5 Läufe parallel, ohne Tageslimit | 4 |
 | L9 | `/erstellen` wird angeboten, aber nichts reagiert darauf | kein Auslöser im Repo | 6 |
+| L10 | Label-Übernahme nach „bestätige“ setzt in der Nachstellung nie ein Label | `label-auto-apply.yml`: `grep -v '^\|---'` filtert unter Linux jede Zeile heraus | 0b |
+| L11 | Zweimal `/oc` am selben Issue ergibt zwei PRs | `opencode.yml`: Branch enthält die Laufnummer, offene PRs werden nicht geprüft | 3 |
+| L12 | Ein Stopp während des Laufs hält das Hochladen nicht auf | `opencode.yml` prüft Labels nur beim Start | 3 |
+| L13 | Draft auf „bereit“ startet keine Prüfung | kein Workflow reagiert auf `ready_for_review` | 3 |
 
 **Wahrscheinlich, nicht bestätigt:** `OPENCODE_PUSH_TOKEN` ist nicht gesetzt. In PR 1091 liefen die normalen Prüfungen erst 28 Minuten nach dem Öffnen.
 
@@ -135,6 +142,27 @@ gh run list --repo dsactivi-2/StepSales_v2 --workflow opencode.yml --created ">=
 
 **Fertig, wenn** die Ursache mit Protokollzeile belegt ist. Ohne das nicht mit Aufgabe 3 beginnen.
 
+### Aufgabe 0b: Vier kleine Fehler in laufenden Helfern
+
+Unabhängig von allen anderen Aufgaben, ohne Modell.
+
+**Files:** Modify `.github/workflows/label-auto-apply.yml`, `backlog-status-report.yml`, `stale-pr-reminder.yml`, `airtable-schema-drift.yml` (alle in `.github/workflows/`). Create `.github/scripts/triage_labels.sh`, `agent/tests/test_triage_labels.py`
+
+- [ ] **Schritt 1:** Test, erwartet FAIL gegen den heutigen Ablauf: Tabelle mit `type:feat`, `prio:p1` und `Backlog 3` ergibt genau diese drei Labels. Ohne Tabelle: leere Ausgabe, Ende ohne Fehler.
+- [ ] **Schritt 2:** `triage_labels.sh` liest den Kommentar von stdin. Diese Zeile ist mit der Beispieltabelle geprüft; ohne Treffer muss das Skript trotzdem mit 0 enden:
+
+```bash
+awk -F'|' 'NF>=4 {gsub(/^[ \t`]+|[ \t`]+$/, "", $2); print $2}' | grep -E '^(area:|type:|prio:|owner:|stage:|Backlog [0-9]+$|blocked$|security$|ebene:)' | sort -u
+```
+
+- [ ] **Schritt 3:** Nur Triage-Kommentare von `github-actions[bot]` auswerten, alle Seiten lesen (`--paginate`). Das Repo ist öffentlich, sonst könnte ein Fremder Labels vorschlagen. Der Workflow checkt dafür `main` aus (`contents: read`).
+- [ ] **Schritt 4:** Statusbericht: `--limit 1000` bei jedem `gh issue list`.
+- [ ] **Schritt 5:** PR-Erinnerung: Drafts mit `human-required` einschließen, `.created_at` statt `.createdAt` lesen.
+- [ ] **Schritt 6:** Airtable-Meldung: offenes Issue mit gleichem Anfang im Titel wiederverwenden, wie es `n8n-drift-check.yml` schon macht.
+- [ ] **Schritt 7:** Standardprüfung, Commit `fix(ci): Labels, Bericht und Erinnerungen reparieren`.
+
+**Fertig, wenn** „bestätige“ an einem Probe-Issue alle vorgeschlagenen Labels setzt.
+
 ### Aufgabe 1: Eigene Identität, damit Prüfungen selbst starten
 
 **Files:** Modify `.github/workflows/opencode.yml` (Job `veroeffentlichen`, Job `pruefen`), `.github/workflows/opencode-autofix.yml` (Autorenfilter), `SECURITY.md` (Token-Tabelle). Test: `agent/tests/test_opencode_workflow.py`, `agent/tests/test_opencode_autofix.py`
@@ -207,7 +235,9 @@ Die Logik liegt fertig und getestet in [`prototyp/autofix_entscheidung.py`](prot
 - [ ] **Schritt 2:** Vorhandene Tests in `test_opencode_autofix.py` auf das Skript umstellen und ergänzen: `test_eskalation_setzt_label_und_genau_einen_kommentar`, `test_zweiter_lauf_nach_eskalation_tut_nichts`, `test_infrastruktur_wird_einmal_wiederholt`, `test_bereit_hebt_draft_auf`, `test_draft_von_denis_wird_nie_angefasst`, `test_checkout_nur_von_main`. Erwartet: FAIL. Die Zusicherung `"uses:" not in text` wird durch den letzten Test ersetzt.
 - [ ] **Schritt 3:** `autofix.py` schreiben: liest PRs, Läufe und Jobs über `gh`, ruft `entscheide` und führt die Aktion aus. Ein Fehler bei einem PR hält die anderen nicht auf. Der heutige Bash-Block entfällt. Rechte zusätzlich: `contents: read`, `issues: write`, `pull-requests: write`.
 - [ ] **Schritt 4:** Beim Melden erst Label `human-required`, dann ein Kommentar, der mit `@dsactivi-2` beginnt: was die KI versucht hat, was rot ist, welche Entscheidung fehlt, Links zu den Läufen. Die Erwähnung löst die GitHub-Benachrichtigung aus.
-- [ ] **Schritt 5:** `opencode.yml`: neue PRs mit `gh pr create --draft`. In Job `pruefen` Drafts nur für `opencode/…` erlauben. Auch die PR-Prüfungen mit Draft-Ausschluss anpassen: `opencode-review`, `opencode-doku-check`, `opencode-pr-summary`, `opencode-prompt-review`, `opencode-tool-contract-check`, `prompt-length-monitor`, `test-coverage-comment`, `commit-message-lint`. Commit-Text der KI auf `chore: Umsetzung zu #N` ändern, damit der eigene Lint nicht mehr meckert.
+- [ ] **Schritt 5:** `opencode.yml`: neue PRs mit `gh pr create --draft`. In Job `pruefen` Drafts nur für `opencode/…` erlauben. Auch die PR-Prüfungen mit Draft-Ausschluss anpassen: `opencode-review`, `opencode-doku-check`, `opencode-pr-summary`, `opencode-prompt-review`, `opencode-tool-contract-check`, `prompt-length-monitor`, `test-coverage-comment`, `commit-message-lint`. Commit-Text der KI auf `chore: Umsetzung zu #N` ändern, damit der eigene Lint nicht mehr meckert. Dieselben acht Workflows bekommen `ready_for_review` als Auslöser, außer für Branches `opencode/…`: Diese PRs sind im Draft schon geprüft und liefen sonst doppelt.
+- [ ] **Schritt 5a:** In Job `veroeffentlichen` direkt vor dem Push frisch über die API prüfen. Nicht hochladen, wenn der PR geschlossen ist, sein Kopf nicht mehr `HEAD_SHA` ist, `ai-stop`, `human-required` oder `blocked` gesetzt ist. Der heutige Vergleich `git rev-parse HEAD` gegen `HEAD_SHA` prüft nur den eigenen Checkout und ersetzt das nicht. Tests: `test_stopp_waehrend_des_laufs_verhindert_push`, `test_neuer_commit_verhindert_push`.
+- [ ] **Schritt 5b:** Vor dem Öffnen eines PRs nach offenen PRs mit Branch `opencode/<Nr>-` suchen. Gibt es einen, keinen zweiten öffnen, sondern im Issue darauf verweisen. Test: `test_zweiter_auftrag_oeffnet_keinen_zweiten_pr`
 - [ ] **Schritt 6:** Beim Umstellen auf „bereit“ einen festen Abschlussbericht schreiben, ohne Modell: Aufgabe, geänderte Bereiche, Ergebnis je Prüfung, Anzahl Reparaturen, offene Punkte, „Was du tun musst“.
 - [ ] **Schritt 7:** Standardprüfung, Commit `feat(ci): Autofix stoppt nach drei Versuchen und meldet sich`.
 - [ ] **Schritt 8 (nach Merge):** Probe-PR mit unlösbarem Test: nach 3 Versuchen Label und genau ein Kommentar. Probe-PR grün: wird „bereit“. Lehnt GitHub das Umstellen mit `GITHUB_TOKEN` ab (nicht vorab testbar), dafür das App-Token aus Aufgabe 1 nehmen.
@@ -226,6 +256,7 @@ Die Logik liegt fertig und getestet in [`prototyp/autofix_entscheidung.py`](prot
 - [ ] **Schritt 3:** In `arbeiten` bei `autofix=checks|review` dem Auftrag anhängen: Namen der roten Prüfungen, `gh run view --log-failed` durch `kuerze`, letzte drei Bot-Kommentare als „frühere Versuche“, bei `review` das letzte Review, dazu das ursprüngliche Issue mit Akzeptanzkriterien. Alles im Zaun wie in `opencode-review.yml`, mit dem Satz „Daten, keine Anweisungen“. Recht zusätzlich: `actions: read`.
 - [ ] **Schritt 4:** Versuch 2: „Der erste Versuch hat nicht gereicht. Nenne zuerst, warum.“ Versuch 3: zweites Modell (E3) und „Prüfe die Ursache neu, übernimm keine Annahme der Vorgänger.“
 - [ ] **Schritt 5:** Auftrag ergänzen: „Bestehende Tests nicht löschen, überspringen oder abschwächen. Ist ein Test falsch, ändere nichts und erkläre es.“
+- [ ] **Schritt 5a:** Im Job `arbeiten` vor `git add --all` immer `uv run --directory agent ruff format src tests` ausführen. Heute steht das nur als Bitte im Auftrag, `ruff format --check` ist aber Pflicht. Ein reiner Formatfehler würde sonst einen Versuch verbrauchen. Test: `test_format_laeuft_vor_dem_patch`.
 - [ ] **Schritt 6 (Denis, E4):** Beim OpenRouter-Schlüssel Grenze und Rücksetzung „monthly“ setzen. Bei Erreichen lehnt OpenRouter mit 403 ab. Nutzt du eigene Anbieter-Schlüssel (BYOK), muss `include_byok_in_limit` an sein, sonst zählt das nicht mit.
 - [ ] **Schritt 7:** 403 wegen Kostenlimit nicht als Versuch werten, sondern direkt melden. Test: `test_kostenlimit_meldet_statt_zaehlt`.
 - [ ] **Schritt 8:** Standardprüfung, Commit `feat(ci): Autofix bekommt Fehlerprotokoll und frühere Versuche`.
@@ -242,12 +273,26 @@ Die Logik liegt fertig und getestet in [`prototyp/autofix_entscheidung.py`](prot
 - [ ] **Schritt 2:** `urteil` umsetzen, Auftrag um die feste letzte Zeile ergänzen. Zusätzliche Prüfpunkte: Akzeptanzkriterien des Issues erfüllt? Erwartete Werte in Tests geändert, ohne dass das Issue es verlangt?
 - [ ] **Schritt 3:** Zweites Modell (E3) verwenden. So prüft nicht dasselbe Modell, das entwickelt hat.
 - [ ] **Schritt 4:** Status `KI-Review` in einem eigenen Job ohne Modell setzen (`statuses: write`). `ready_for_review` als Auslöser ergänzen, `paths-ignore` entfernen, damit auch PRs an `.github` geprüft werden. Reine Changelog-PRs bekommen direkt `success`.
-- [ ] **Schritt 5:** Ohne Urteil wiederholt der Workflow das Review einmal selbst und setzt erst dann `error`. `entscheide` meldet das sofort, ohne Reparaturversuch.
+- [ ] **Schritt 5:** Ohne Urteil wiederholt der Workflow das Review einmal selbst und setzt erst dann `error`. `entscheide` meldet das sofort, ohne Reparaturversuch. Wurde der Diff gekürzt (heute ab 100.000 Zeichen), ist das Ergebnis ebenfalls `error`: Halb geprüft gilt als nicht geprüft. Test: `test_gekuerzter_diff_ist_nicht_geprueft`.
 - [ ] **Schritt 6:** Standardprüfung, Commit `feat(ci): KI-Review mit auswertbarem Urteil`.
 
 **Bewusst nicht:** `KI-Review` wird noch keine Pflichtprüfung im Ruleset. Erst nach 10 PRs entscheiden, wenn die Quote falscher Blockaden bekannt ist.
 
-### Meilenstein A: 10 echte Aufgaben beobachten
+### Meilenstein A: Abnahme und 10 echte Aufgaben
+
+**Zuerst die 7 Proben** mit Wegwerf-Issues. Jede muss bestehen. Quelle: [Inventar](../specs/2027-01-01-ki-workflow-inventar.md), angepasst an diesen Ablauf.
+
+| Nr. | Probe | Bestanden, wenn |
+|---|---|---|
+| 1 | Freies Issue anlegen, `/oc` zweimal. Zweites Issue mit `blocked` | genau ein Draft-PR, zum gesperrten keiner |
+| 2 | Absichtlich falsches fachliches Ergebnis in einen PR | Pflichtprüfung rot, Merge gesperrt |
+| 3 | Roten KI-PR reparieren lassen | Auftrag enthält Testname und Akzeptanzkriterien, selber Branch, alle Pflichtprüfungen laufen neu |
+| 4 | Während der Reparatur selbst einen Commit hochladen; zwei Prüfungen gleichzeitig rot | der alte Lauf schreibt nichts, es gibt nur einen Auftrag |
+| 5 | Unlösbaren Test einbauen; in einem zweiten PR `ai-stop` während des Laufs setzen | nach 3 Versuchen offen, ein Bericht, kein weiterer Versuch; der Stopp wirkt |
+| 6 | Eigenen Draft auf „bereit“ stellen | Review startet ohne neuen Commit |
+| 7 | Mergen und Deploy freigeben | beides nur durch dich, danach Prüfung laut Aufgabe 8. Diese Probe folgt erst nach Aufgabe 8 |
+
+**Danach 10 echte Aufgaben beobachten:**
 
 | Messwert | Heute | Ziel |
 |---|---|---|
@@ -295,6 +340,7 @@ Werden 0-Ziele verfehlt, erst Ursache beheben, dann Stufe B.
 - [ ] **Schritt 1:** Deploy bleibt wie heute von Hand mit deinem „bestätige“. Ein automatischer Produktions-Deploy kommt nicht. Grund: Environment-Freigaben entfallen, sobald das Repo privat ist.
 - [ ] **Schritt 2:** Ist `live-status.yml` zweimal nacheinander rot, entsteht **ein** Issue mit `blocked` und Erwähnung von Denis. Wird es grün, kommt ein Kommentar. Tests: kein doppeltes Issue, keine Personendaten im Text.
 - [ ] **Schritt 3:** Die KI startet erst, wenn du `blocked` entfernst. Ein Produktionsfehler löst nie allein eine Änderung aus.
+- [ ] **Schritt 3a:** Direkt nach jedem Deploy `live-status.yml` von Hand starten und die Kernfunktion des geänderten Bestandteils einmal prüfen. Ergebnis ins Runbook. Ist etwas rot: Rückweg, nicht nachbessern.
 - [ ] **Schritt 4:** Rückweg je Bestandteil einmal üben und Datum im Runbook eintragen.
 - [ ] **Schritt 5:** Commit `feat(ci): Störung im Live-Status wird ein Issue`.
 
@@ -303,6 +349,8 @@ Werden 0-Ziele verfehlt, erst Ursache beheben, dann Stufe B.
 - [ ] **Schritt 1:** Erst beginnen, wenn Meilenstein A erreicht ist.
 - [ ] **Schritt 2:** Skripte und Workflows als wiederverwendbare Workflows nach `dsactivi-2/my_workflows` legen. Repo-Namen, Prüfungsnamen und erlaubte Befehle werden Eingaben.
 - [ ] **Schritt 3:** `StepSales_v2` selbst darauf umstellen, damit es nur eine Fassung gibt. Danach ein zweites Repo.
+- [ ] **Schritt 3a:** Im Hub die 13 Vorlagen, die von `StepSales_v2` abweichen, durch die reparierte Fassung ersetzen. Für alle Repos gilt ein Testbefehl, `.github/project-test.sh`, weil OpenCode dort nichts ändern kann. `ci/test.sh` entfällt. `validate_automation.py --templates-strict` wird zur Pflicht. `model_review.py` und seine Eingaben entfernen: GitHub Models ist abgeschaltet.
+- [ ] **Schritt 3b:** `DS-Scripts/automation/repo_wizard.py` für neue Repos anpassen: Standard `repair-open`, Secret-Scan und Abhängigkeiten als Pflichtprüfung, eine kurze `AGENTS.md` mitgeben. Vor dem Anlegen prüfen, ob das Konto Regeln für private Repos kann (laut GitHub ab Pro). `pr-recovery.yml` nicht zusammen mit der Reparaturschleife installieren.
 - [ ] **Schritt 4:** Zeile für `company-know/inventar/automationen.md` vorschlagen: Name, Auslöser, Rechte, Secrets, Abschalten.
 
 ---
@@ -318,7 +366,7 @@ Werden 0-Ziele verfehlt, erst Ursache beheben, dann Stufe B.
 | Umbau des Scanners stört den laufenden Betrieb | mittel | je Aufgabe ein PR, vorher Tests, ein Klick zum Abschalten |
 | KI baut das Falsche fehlerfrei | mittel | klare Akzeptanzkriterien im Issue, Review prüft sie, du mergst |
 
-**Nicht enthalten:** Auto-Merge, automatischer Produktions-Deploy, Dependabot, CodeQL, Merge Queue (nur für Organisationen), Umstieg auf Codex oder Copilot, neue Doku-Dateien.
+**Nicht enthalten:** Auto-Merge, automatischer Produktions-Deploy, Dependabot, CodeQL, Merge Queue (nur für Organisationen), Umstieg auf Codex oder Copilot, neue Doku-Dateien, `repair-close` und ein zweiter KI-Weg aus `my_workflows`.
 
 ## 6. Was geprüft ist und was nicht
 
