@@ -16,8 +16,10 @@ Plan und getestete Bausteine für einen KI-Workflow, der freigegebene Aufgaben u
 
 | Pfad | Inhalt |
 | --- | --- |
-| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, offene Entscheidungen (E1 bis E6), Aufgaben, Risiken, was geprüft ist und was nicht |
+| [Umsetzungsplan](docs/superpowers/plans/2027-01-01-self-healing-ki-workflow.md) | Lücken, offene Entscheidungen (E1 bis E7), Aufgaben, Risiken, was geprüft ist und was nicht |
 | [Ursprünglicher Vorschlag](docs/superpowers/specs/2027-01-01-vorschlag-self-healing.md) | Grundlage des Plans, unverändert |
+| [KI-Workflow-Inventar](docs/superpowers/specs/2027-01-01-ki-workflow-inventar.md) | Zweiter Vorschlag: Bestand aus `my_workflows` und `DS-Scripts`, unverändert |
+| [Bewertung des Inventars](docs/superpowers/specs/2027-01-01-bewertung-ki-workflow-inventar.md) | Schritt für Schritt mit dem Plan verglichen, kombinierte Fassung |
 | [`test_schutz.py`](docs/superpowers/plans/prototyp/test_schutz.py) | Prototyp: meldet, wenn eine Änderung bestehende Tests löscht oder abschwächt |
 | [`autofix_entscheidung.py`](docs/superpowers/plans/prototyp/autofix_entscheidung.py) | Prototyp: entscheidet je Pull Request, ob repariert, gemeldet oder freigegeben wird |
 | [`AGENTS.md`](AGENTS.md) | Regeln für KI-Agenten und Mitarbeit |
@@ -34,4 +36,4 @@ Alle Tests müssen bestehen.
 
 ## Nächster Schritt
 
-Der Owner prüft den Plan und beantwortet die Entscheidungen E1 bis E6 (Plan, Abschnitt 1). Erst danach beginnt die Umsetzung.
+Der Owner prüft den Plan und beantwortet die Entscheidungen E1 bis E7 (Plan, Abschnitt 1). Erst danach beginnt die Umsetzung.
