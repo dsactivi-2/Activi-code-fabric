@@ -36,7 +36,7 @@ Prüfung vor jedem Commit an den Prototypen, im Hauptordner:
 uvx pytest -q docs/superpowers/plans/prototyp
 ```
 
-Eine automatische Prüfung auf GitHub gibt es hier noch nicht. Ergebnis deshalb im Pull Request nennen.
+Dieselben Tests laufen auf GitHub bei jedem Pull Request (`.github/workflows/ci.yml`), dazu Secret-Scan, Abhängigkeiten, `ruff` und die Prüfung der Workflows. Die vier Namen der Prüfungen verlangt das Ruleset „main schutz“, deshalb nur zusammen mit ihm ändern. „agent, n8n-Code-Nodes“ stammt aus `StepSales_v2`; hier laufen die Tests der Prototypen.
 
 ## Sicherheit
 

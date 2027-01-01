@@ -1,0 +1,91 @@
+# Prüfungen für jeden Pull Request und jeden Push auf main. Keine Secrets, kein KI-Modell, keine Schreibrechte.
+# Die vier Namen verlangt das Ruleset „main schutz“. Wer einen ändert, muss ihn auch dort ändern.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret-Scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # Commits des Pull Requests lesen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  dependencies:
+    name: Abhängigkeiten (pip-audit, npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Python-Abhängigkeiten prüfen
+        run: uvx pip-audit@2.10.1 -r requirements-dev.txt
+      - name: Keine ungeprüften Abhängigkeitsdateien
+        # Hier gibt es kein npm-Projekt. Kommt eines dazu, soll diese Prüfung nicht still grün bleiben.
+        run: |
+          neu=$(git ls-files | grep -E '(^|/)(package(-lock)?\.json|pyproject\.toml|uv\.lock)$' || true)
+          if [ -n "$neu" ]; then
+            echo "::error::Neue Abhängigkeitsdatei, hier noch ohne Prüfung: $neu"
+            exit 1
+          fi
+
+  test:
+    name: Tests und ruff (agent, n8n-Code-Nodes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tests der Prototypen
+        run: uvx --with-requirements requirements-dev.txt pytest -q docs/superpowers/plans/prototyp
+      - name: ruff check
+        run: uvx ruff@0.17.6 check docs/superpowers/plans/prototyp
+      - name: ruff format
+        run: uvx ruff@0.17.6 format --check docs/superpowers/plans/prototyp
+
+  code:
+    name: Code-Prüfung (ruff, Regelgruppe S)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Riskante Muster im Python-Code suchen
+        # S603, S607: Die Prototypen rufen nur git auf, mit Argumentliste und ohne Shell.
+        run: uvx ruff@0.17.6 check --select S --ignore S603,S607 docs/superpowers/plans/prototyp
+      - name: Workflows auf Fehler und Sicherheitslücken prüfen
+        run: |
+          uvx --from actionlint-py==1.7.12.25 actionlint
+          uvx zizmor@1.34.0 --offline .github/workflows
