@@ -19,7 +19,7 @@
 ## 1. Das Wichtigste zuerst
 
 1. **Der größte Teil deines Vorschlags läuft schon.** Issue → KI → Pull Request → Tests → Reparatur gibt es in `StepSales_v2`. Von 26 KI-Pull-Requests seit 23.12. sind 20 gemergt, 5 geschlossen, 1 offen. Sieben neue `ai-*.yml` daneben wären doppelt und würden sich stören.
-2. **Es fehlen die Sicherungen.** Die KI darf heute Tests abschwächen, niemand wird bei Aufgabe gerufen, und die Reparatur bekommt die Fehlermeldung nicht zu sehen.
+2. **Es fehlen Sicherungen.** Niemand wird bei Aufgabe gerufen, und die Reparatur bekommt die Fehlermeldung nicht zu sehen. Gegen abgeschwächte Tests schützt seit dem 2027-01-01 Aufgabe 2.
 3. **Empfehlung:** Aufgaben 0 bis 5 umsetzen (mit 0b), 10 echte Aufgaben lang beobachten, erst danach 6 bis 9.
 4. **Für alle Projekte:** Stufe C macht daraus einen Standard. Ihr erster Schritt, die Erkennung der benutzten Dienste (Aufgabe 10), liest nur und kann sofort parallel starten.
 
@@ -51,7 +51,7 @@
 | §5 Rollen | Planer, Entwickler, Review vorhanden; Review nutzt dasselbe Modell und bewirkt nichts | Aufgabe 5 |
 | §6 Werkzeuge | Actions, Ruleset, Renovate, gitleaks, pip-audit, npm audit, ruff S | Playwright → Aufgabe 7. Dependabot nicht, Renovate macht das |
 | §7 Labels und Board | eigene Labels (`blocked`, `Jetzt dran`, `Backlog N`) | nur drei neue: `human-required`, `ai-stop`, `test-aenderung-ok` |
-| §8 Regeln technisch erzwingen | Modell ohne Schreibrechte, `.github` geschützt, kein Auto-Merge | Tests ungeschützt → Aufgabe 2 |
+| §8 Regeln technisch erzwingen | Modell ohne Schreibrechte, `.github` geschützt, kein Auto-Merge | Tests waren ungeschützt, erledigt mit Aufgabe 2 |
 | §9 Zehn Phasen | Phasen 1 bis 5 im Kern da | Reihenfolge unten |
 | §10 Endziel | Schritte 1, 3, 4, 5, 13 laufen | Rest über die Aufgaben 2 bis 8 |
 
@@ -59,13 +59,13 @@
 
 | # | Lücke | Beleg | Aufgabe |
 |---|---|---|---|
-| L1 | KI kann Tests löschen oder abschwächen und trotzdem grün werden | `.github/opencode.json` erlaubt alles außer `.git`, `.github`, `.claude` | 2 |
+| L1 | KI kann Tests löschen oder abschwächen und trotzdem grün werden | `.github/opencode.json` erlaubt alles außer `.git`, `.github`, `.claude` | 2 (erledigt) |
 | L2 | Am Versuchslimit passiert nichts Sichtbares | `opencode-autofix.yml` schreibt nur ins Protokoll | 3 |
 | L3 | Reparatur ohne Fehlermeldung und ohne frühere Versuche | Auftrag sagt nur „Reproduziere den Fehler“, Bot-Kommentare werden gefiltert | 4 |
 | L4 | `❌ Blockiert` im Review hat keine Folge; ein Review endete ohne Urteil (PR [1043](https://github.com/dsactivi-2/StepSales_v2/pull/1043)) | `opencode-review.yml` schreibt nur einen Kommentar | 5 |
 | L5 | Unfertige Arbeit kommt als fertiger PR | PR [1091](https://github.com/dsactivi-2/StepSales_v2/pull/1091): „Maximale Schrittzahl erreicht“, trotzdem kein Draft | 3 |
 | L6 | Kein Stopp-Label an Pull Requests | `blocked` wirkt nur bei Issues | 3 |
-| L7 | Coverage meldet „Alle Tests bestanden“ bei 3210 übersprungenen Tests, während die CI rot ist | Kommentar in PR 1091. Im Workflow fehlt `npm ci` für `n8n/workflows` | 2 |
+| L7 | Coverage meldet „Alle Tests bestanden“ bei 3210 übersprungenen Tests, während die CI rot ist | Kommentar in PR 1091. Im Workflow fehlte `npm ci` für `n8n/workflows` | 2 (erledigt) |
 | L8 | Kein Kostenlimit im Ablauf | Auto-Scanner: bis 5 Läufe parallel, ohne Tageslimit | 4 |
 | L9 | `/erstellen` wird angeboten, aber nichts reagiert darauf | kein Auslöser im Repo | 6 |
 | L10 | Label-Übernahme nach „bestätige“ setzt in der Nachstellung nie ein Label | `label-auto-apply.yml`: `grep -v '^\|---'` filtert unter Linux jede Zeile heraus. Laut PR [1097](https://github.com/dsactivi-2/StepSales_v2/pull/1097) behoben, auf GitHub noch nicht erprobt | 0b |
@@ -178,34 +178,43 @@ awk -F'|' 'NF>=4 {gsub(/^[ \t`]+|[ \t`]+$/, "", $2); print $2}' | grep -E '^(are
 
 ### Aufgabe 2: Tests gegen Abschwächen schützen
 
-**Files:** Create `.github/scripts/test_schutz.py`, `agent/tests/test_test_schutz.py`. Modify `.github/workflows/ci.yml` (Job `test`), `.github/workflows/test-coverage-comment.yml`, `AGENTS.md`
+**Erledigt am 2027-01-01** mit PR [1105](https://github.com/dsactivi-2/StepSales_v2/pull/1105) in StepSales (Issue [1104](https://github.com/dsactivi-2/StepSales_v2/issues/1104)). Die Freigabe ist auf GitHub noch nicht erprobt, siehe „Probe“.
 
-**Interfaces:** Produces: `befunde(basis: str, kopf: str) -> list[str]`; `freigegeben(ereignisse: list[dict], kopf_zeit: datetime) -> bool`; CI-Schritt `Test-Schutz`
+**Files:** `.github/scripts/test_schutz.py`, `agent/tests/test_test_schutz.py`, `.github/workflows/ci.yml` (Job `test`), `.github/workflows/test-coverage-comment.yml`, `AGENTS.md`
 
-Die Prüfung läuft als Schritt in der vorhandenen Pflichtprüfung. Das Ruleset muss nicht geändert werden. Der Kern liegt fertig und getestet in [`prototyp/test_schutz.py`](prototyp/test_schutz.py). Er erkennt Tests in `test/`, `tests/`, `__tests__/`, `e2e/` und Dateien wie `test_x.py` oder `x.test.ts`. Dateien wie `x_test.py` zählen nur, wenn Testfälle darin stehen, weil zum Beispiel `web_test.py` in StepSales Produktcode ist. Er meldet gelöschte Testdateien, weniger Testfälle, weniger Prüfungen, neue Skips und geänderte Prüfregeln (`[tool]` in `pyproject.toml`, `scripts` in `package.json`).
+**Interfaces:** `befunde(basis: str, kopf: str) -> list[str]`; `freigegeben(ereignisse: list[dict], stand: datetime) -> bool`; Aufruf `test_schutz.py BASIS KOPF EREIGNISSE.json STAND`; CI-Schritt `Test-Schutz`
 
-**An deiner echten Historie gemessen:** 13 von 634 Merges seit 1.12. hätten deine Freigabe gebraucht (2 %). Eine strenge Regel „keine Testzeile löschen“ hätte 182 angehalten (29 %).
+Die Prüfung läuft als Schritt in der vorhandenen Pflichtprüfung, das Ruleset blieb unverändert. [`prototyp/test_schutz.py`](prototyp/test_schutz.py) ist dasselbe Skript wie in StepSales. Die Tests des CI-Schritts selbst liegen nur dort.
 
-- [ ] **Schritt 1:** Prototyp und Tests übernehmen (Tests laden das Skript aus `.github/scripts/`).
-- [ ] **Schritt 2:** Tests für `freigegeben` ergänzen, erwartet: FAIL.
+**Was als Test zählt:** alles in `test/`, `tests/`, `__tests__/`, `e2e/` und Dateien wie `test_x.py` oder `x.test.ts`. Dateien wie `x_test.py` zählen nur, wenn Testfälle darin stehen, weil zum Beispiel `web_test.py` in StepSales Produktcode ist.
 
-```python
-@pytest.mark.parametrize("wer,minuten,soll", [
-    ("dsactivi-2", +5, True),            # Label nach dem letzten Commit
-    ("dsactivi-2", -5, False),           # neuer Commit nach dem Label
-    ("github-actions[bot]", +5, False),  # Bot darf nicht freigeben
-])
-def test_freigabe(wer, minuten, soll): ...
-```
+**Was rot wird:**
+- gelöschte oder verschobene Testdateien. Umbenennen ist nur im selben Ordner, mit gleicher Endung und gleichem Namensmuster erlaubt, sonst findet pytest oder node die Datei nicht mehr
+- weniger Testfälle oder weniger Prüfungen. Auskommentierte Zeilen zählen nicht
+- neue Skips, auch aus `unittest`
+- geänderte Prüfregeln (`[tool]` in `pyproject.toml`, `scripts` in `package.json`)
 
-- [ ] **Schritt 3:** `freigegeben` umsetzen: Es zählt das letzte `labeled`/`unlabeled`-Ereignis zu `test-aenderung-ok` aus `issues/{nr}/events`.
-- [ ] **Schritt 4:** Schritt `Test-Schutz` in `ci.yml` nach „Doku-Folgestellen prüfen“ einbauen, gleiche `BASE_SHA`/`HEAD_SHA` und gleiche PR-Suche bei `workflow_dispatch`, gleiche Bedingung (nicht bei Push). Das Skript kommt aus der Basis (`git show "$BASE_SHA:.github/scripts/test_schutz.py"`), damit ein PR es nicht für sich ändern kann; fehlt es dort (nur im Einführungs-PR), wird der Schritt mit Hinweis übersprungen. Basis ist `git merge-base`, sonst zählen neue Tests auf `main` als gelöscht.
-- [ ] **Schritt 5:** Im Coverage-Workflow `npm ci --ignore-scripts` für `n8n/workflows` ergänzen. Übersprungene Tests im Kommentar nennen statt „Alle Tests bestanden“ (L7).
-- [ ] **Schritt 6:** Regel und Label in `AGENTS.md` beschreiben: Label setzen, dann `/oc run`.
-- [ ] **Schritt 7:** Standardprüfung, Commit `feat(ci): Abschwächen von Tests braucht Freigabe`.
-- [ ] **Schritt 8 (nach Merge):** Wegwerf-PR, der einen Test löscht. Erwartet: CI rot mit Dateiname. Label setzen, `/oc run`: grün. Neuer Commit: wieder rot. PR schließen.
+**Freigabe:** Denis setzt nach dem letzten Commit das Label `test-aenderung-ok` und schreibt `/oc run`. Es zählt das letzte Ereignis zum Label aus `issues/{nr}/events`. Jeder neue Commit hebt die Freigabe auf, auch „Update branch“: Dann Label entfernen und neu setzen. Wartet der Lauf eines KI-PRs noch auf Freigabe, statt `/oc run` auf „Approve workflows to run“ klicken.
 
-**Grenze:** Wird nur der Inhalt einer Prüfung geändert (`== 3` zu `== 4`), bleibt die Zahl gleich. Das muss das Review finden (Aufgabe 5). Agenten, die unter deinem Konto laufen, könnten das Label selbst setzen.
+**An deiner echten Historie gemessen:** 13 von 646 Änderungen auf `main` seit 1.12. hätten deine Freigabe gebraucht (2 %). Eine strenge Regel „keine Testzeile löschen“ hätte 182 von 634 angehalten (29 %).
+
+**Anders gebaut als geplant:**
+
+| Geplant | Gebaut | Grund |
+|---|---|---|
+| Schritt nach „Doku-Folgestellen prüfen“ | direkt nach dem Checkout | Code aus dem PR (npm, uv, pytest) könnte das Ergebnis sonst vorher verändern |
+| Zeit des letzten Commits | Zeit, zu der GitHub den Push gemeldet hat (`pull_request.updated_at`) | Die Zeit im Commit lässt sich fälschen |
+| PR-Suche bei `workflow_dispatch` | dort keine Freigabe möglich | Solche Läufe kennen keine Push-Zeit. Bleibt einer rot: „Update branch“, dann Label und `/oc run` |
+| Skript aus der Basis des PR | Skript von `main` | Ein alter Branch nutzt so keine alte Fassung |
+
+**Probe** (PR [1108](https://github.com/dsactivi-2/StepSales_v2/pull/1108), geschlossen, nicht zusammengeführt):
+- [x] Gelöschte Testdatei: „Tests und ruff“ rot, nennt die Datei. Das vorhandene Recht `pull-requests: read` reicht zum Lesen der Ereignisse.
+- [ ] Label und `/oc run` machen grün. Nur lokal getestet, die Probe endete vorher.
+- [ ] Ein neuer Commit macht wieder rot. Nur lokal getestet.
+
+Die beiden offenen Punkte beim ersten echten Fall ansehen. Klemmt die Freigabe, bleibt der PR rot; es kommt nichts ungeprüft durch. Wer die Probe wiederholt: Der PR muss ein Entwurf bleiben, sonst startet `opencode-autofix.yml` ein Modell.
+
+**Grenzen:** Nicht erkannt wird, wenn nur der Inhalt einer Prüfung wechselt (`== 3` zu `== 4`), wenn eine neue `pytest.ini` oder `conftest.py` die Regeln überstimmt oder wenn ein PR den Schritt in `ci.yml` selbst ändert. Das muss das Review finden (Aufgabe 5). Agenten, die unter deinem Konto laufen, könnten das Label selbst setzen; `AGENTS.md` verbietet es ihnen.
 **Zurück:** Schritt `Test-Schutz` entfernen.
 
 ### Aufgabe 3: Versuche zählen, stoppen, melden, Draft nutzen
@@ -382,7 +391,7 @@ Die Datei enthält nur Entscheidungen, nie Zugangsdaten. Sie liegt unter `.githu
 
 - [ ] **Schritt 1:** Prototyp und Tests übernehmen, an drei Repos laufen lassen, nur lesen.
 - [ ] **Schritt 2:** Je Projekt die Liste erzeugen und Denis einmal bestätigen lassen: Fehlt ein Dienst? Was braucht keine Prüfung?
-- [ ] **Schritt 3:** `dienste.yml`: Im Pull Request mit `contents: read`. Skript und `projekt.json` kommen aus der Basis, wie beim Test-Schutz. Ändert ein Pull Request von Denis `projekt.json`, gilt dessen Fassung. Test: `test_ki_pr_kann_eintrag_nicht_selbst_setzen`.
+- [ ] **Schritt 3:** `dienste.yml`: Im Pull Request mit `contents: read`. Skript und `projekt.json` kommen von `main`, wie beim Test-Schutz. Ändert ein Pull Request von Denis `projekt.json`, gilt dessen Fassung. Test: `test_ki_pr_kann_eintrag_nicht_selbst_setzen`.
 - [ ] **Schritt 4:** Zwei Wochen nur als Hinweis laufen lassen, dann zur Pflichtprüfung machen. `Dienste` kommt in `PFLICHT`, nicht in `REPARIERBAR`: Ein neuer Dienst ist Denis' Entscheidung, die KI meldet sofort statt dreimal zu probieren.
 - [ ] **Schritt 5:** `repo_wizard.py` legt `projekt.json` für neue Repos gleich mit an.
 
@@ -471,8 +480,8 @@ Erst danach weitere Projekte, eines nach dem anderen.
 **Geprüft**
 - Workflows, Regeln und Tests von `StepSales_v2` im Quelltext; 26 KI-PRs über GitHub gelesen.
 - Vorhandene Workflow-Tests: 73 bestanden.
-- Prototypen für Aufgaben 2, 3 und 10: 101 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4.
-- Test-Schutz auf 634 echte Merges angewendet, mit der ersten Fassung des Datei-Musters. Die erweiterte Fassung erfasst im heutigen Stand von `StepSales_v2` keine zusätzliche Datei.
+- Prototypen für Aufgaben 2, 3 und 10: 131 Tests bestanden, `ruff` mit den Regeln des Repos ohne Fund. Mutation Testing: Werte in der [Bewertung](../specs/2027-01-01-bewertung-testplattform.md), Abschnitt 4, gemessen an der ersten Fassung des Test-Schutzes.
+- Test-Schutz in der fertigen Fassung auf 646 Änderungen auf `main` angewendet. Auf GitHub wird ein PR mit gelöschter Testdatei rot (PR [1108](https://github.com/dsactivi-2/StepSales_v2/pull/1108)).
 - Erkennung an 19 öffentlichen Repos ausgeführt, Airtable-Lücke L14 mit dem echten Skript nachgestellt.
 - Aussagen zu GitHub und OpenRouter in der offiziellen Dokumentation.
 
@@ -480,5 +489,6 @@ Erst danach weitere Projekte, eines nach dem anderen.
 - Aktuelle Ruleset-Einstellungen, gesetzte Secrets und Actions-Protokolle: kein Zugriff. Ruleset nur laut `SECURITY.md`.
 - `repo-schutz` und `company-know`: privat, nicht lesbar. Überschneidung mit Aufgabe 2 vor dem Start ansehen.
 - Zusammenspiel in echten GitHub-Läufen. Dafür stehen die Proben nach jedem Merge.
+- Freigabe des Test-Schutzes mit Label und `/oc run` auf GitHub (Aufgabe 2).
 - Tatsächliche Kosten je Lauf.
 - Qualität der von der KI geschriebenen Tests. Aufgabe 12 misst sie.
